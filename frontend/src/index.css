@@ -1,0 +1,25 @@
+/* If using Tailwind v3: */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* If using Tailwind v4, replace the 3 lines above with: @import "tailwindcss"; */
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  background-color: #ffffff;
+}
+
+#root {
+  max-width: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
