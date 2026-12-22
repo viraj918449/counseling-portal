@@ -142,7 +142,7 @@ export default function BulletinsPage({ onShowToast }) {
               <div>
                 <h4 className="font-bold text-navy">Family Resilience Workshop – Matale District</h4>
                 <p className="text-xs text-slate-600 mt-1">
-                  <i className="fa-solid fa-location-dot text-maroon mr-1"></i> District Secretariat Auditorium, Matale • 9:00 AM
+                  <i className="fa-solid fa-location-dot text-maroon mr-1"></i> District Secretariat Auditorium, Matale • 10:00 AM
                 </p>
               </div>
             </div>

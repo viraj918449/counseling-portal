@@ -50,7 +50,7 @@ export default function BookingModal({ isOpen, onClose, defaultService }) {
               <div>
                 <label className="block font-semibold text-navy mb-1">District *</label>
                 <select required className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-navy">
-                  {['Colombo', 'Gampaha', 'Kandy', 'Matale', 'Nuwara-Eliya', 'Kalutara', 'Kurunegala','Puttalama', 'Jaffna', 'Batticaloa', 'Anuradhapura','Polonnaruwa','Galle','Matara','Hambanthota'].map((d) => (
+                  {['Colombo', 'Gampaha', 'Kandy', 'Matale', 'Nuwara-Eliya', 'Kalutara', 'Kurunegala','Puttalama', 'Jaffna', 'Batticaloa', 'Anuradhapura','Polonnaruwa','Galle','Matara','Hambanthota','Trincomalee','Ampara','Wawuniya'].map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
                 </select>
