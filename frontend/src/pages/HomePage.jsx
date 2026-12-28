@@ -1,9 +1,151 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
+
+const API_BASE = 'http://localhost:5000';
+
+const DEFAULT_LEADERS = [
+  {
+    name: 'Secretary to the Ministry',
+    role: 'MRDS Sri Lanka',
+    img: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
+    fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Secretary',
+  },
+  {
+    name: 'Director',
+    role: 'Counseling Division',
+    img: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
+    fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Director',
+  },
+  {
+    name: 'Chief Counseling Officer',
+    role: 'National Coordination Unit',
+    img: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&w=400&q=80',
+    fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Chief+Officer',
+  },
+];
+
+const DEFAULT_FAQS = [
+  {
+    q: 'What counseling services are provided by the Counseling Division?',
+    a: 'We offer free, confidential individual & family counseling, youth and adolescent guidance, psychosocial first aid during crises, community empowerment workshops, and addiction recovery referrals across all 25 districts.',
+  },
+  {
+    q: 'Is my personal information kept strictly confidential?',
+    a: 'Yes. Every certified counseling officer operates under the National Code of Ethics, ensuring complete privacy and confidentiality for all clients and families.',
+  },
+  {
+    q: 'What is the procedure for drug addiction rehabilitation referrals?',
+    a: 'Our district officers conduct an initial confidential assessment, provide motivational counseling for both the individual and family, and arrange structured referrals to accredited national rehabilitation centers.',
+  },
+  {
+    q: 'Where are the district counseling centers located?',
+    a: 'Counseling units operate inside all 25 District Secretariats and selected Divisional Secretariats island-wide, open Monday to Friday from 8.30 A.M. to 4.15 P.M.',
+  },
+];
+
+const DEFAULT_PROGRAMS = [
+  {
+    badge: '2026 National Initiative',
+    title_en: 'National Mental Health & Family Empowerment Program',
+    subtitle_si: 'පවුල් සවිබලගැන්වීමේ හා මානසික සුවතා ජාතික වැඩසටහන',
+    image_url:
+      'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80',
+    fallback: 'https://placehold.co/800x400/6E4B0B/FFFFFF?text=Family+Empowerment',
+    bgClass: 'bg-gov-brown',
+    overlayClass: 'from-gov-brown/95 via-gov-brown/40',
+  },
+  {
+    badge: 'Public Awareness',
+    title_en: 'Youth Guidance & Positive Living Campaigns',
+    subtitle_si: 'සිහිනුවණින් යුතු අනාගතයක් — Together we build resilience.',
+    image_url:
+      'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80',
+    fallback: 'https://placehold.co/800x400/0F5298/FFFFFF?text=Awareness+Campaign',
+    bgClass: 'bg-val-blue',
+    overlayClass: 'from-val-blue/95 via-val-blue/40',
+  },
+];
 
 export default function HomePage({ showToast }) {
   const { t } = useLanguage();
   const [openFaq, setOpenFaq] = useState(null);
+
+  // Live states from PostgreSQL backend
+  const [newsList, setNewsList] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [programs, setPrograms] = useState(DEFAULT_PROGRAMS);
+  const [leaders, setLeaders] = useState(DEFAULT_LEADERS);
+  const [faqs, setFaqs] = useState(DEFAULT_FAQS);
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        const [newsRes, docsRes, progRes, leadRes, faqRes] = await Promise.allSettled([
+          fetch(`${API_BASE}/api/news`).then((r) => (r.ok ? r.json() : [])),
+          fetch(`${API_BASE}/api/documents`).then((r) => (r.ok ? r.json() : [])),
+          fetch(`${API_BASE}/api/programs`).then((r) => (r.ok ? r.json() : [])),
+          fetch(`${API_BASE}/api/leaders`).then((r) => (r.ok ? r.json() : [])),
+          fetch(`${API_BASE}/api/faqs`).then((r) => (r.ok ? r.json() : [])),
+        ]);
+
+        if (newsRes.status === 'fulfilled' && Array.isArray(newsRes.value) && newsRes.value.length > 0) {
+          setNewsList(newsRes.value);
+        }
+        if (docsRes.status === 'fulfilled' && Array.isArray(docsRes.value) && docsRes.value.length > 0) {
+          setDocuments(docsRes.value);
+        }
+        if (progRes.status === 'fulfilled' && Array.isArray(progRes.value) && progRes.value.length > 0) {
+          setPrograms(progRes.value);
+        }
+        if (leadRes.status === 'fulfilled' && Array.isArray(leadRes.value) && leadRes.value.length > 0) {
+          setLeaders(
+            leadRes.value.map((l) => ({
+              id: l.id,
+              name: l.name,
+              role: l.role,
+              img: l.image_url
+                ? l.image_url.startsWith('http')
+                  ? l.image_url
+                  : `${API_BASE}${l.image_url}`
+                : 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Leader',
+              fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Leader',
+            }))
+          );
+        }
+        if (faqRes.status === 'fulfilled' && Array.isArray(faqRes.value) && faqRes.value.length > 0) {
+          setFaqs(
+            faqRes.value.map((f) => ({
+              id: f.id,
+              q: f.question_en,
+              a: f.answer_en,
+            }))
+          );
+        }
+      } catch (err) {
+        console.error('Backend fetch error:', err);
+      }
+    };
+
+    fetchAll();
+  }, []);
+
+  const latestDoc = documents[0];
+
+  const handleDownloadPdf = (doc) => {
+    if (!doc) {
+      showToast?.('Downloading National Counseling Policy (01.pdf)...');
+      return;
+    }
+    const url = doc.file_path.startsWith('http') ? doc.file_path : `${API_BASE}${doc.file_path}`;
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = doc.file_name || 'document.pdf';
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast?.(`Downloading ${doc.file_name}...`);
+  };
 
   const values = [
     { icon: 'fa-handshake', si: 'එකමුතුකම', en: 'Unity', ta: 'ஒற்றுமை' },
@@ -12,27 +154,6 @@ export default function HomePage({ showToast }) {
     { icon: 'fa-shield-heart', si: 'විශ්වාසය', en: 'Trust', ta: 'நம்பிக்கை' },
     { icon: 'fa-compass', si: 'නිවැරදි දැක්ම', en: 'Realism', ta: 'சரியான நோக்கு' },
     { icon: 'fa-lock', si: 'රහස්‍යභාවය', en: 'Confidentiality', ta: 'இரகசியத்தன்மை' },
-  ];
-
-  const leaders = [
-    {
-      name: 'Secretary to the Ministry',
-      role: 'MRDS Sri Lanka',
-      img: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
-      fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Secretary',
-    },
-    {
-      name: 'Director',
-      role: 'Counseling Division',
-      img: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
-      fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Director',
-    },
-    {
-      name: 'Chief Counseling Officer',
-      role: 'National Coordination Unit',
-      img: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&w=400&q=80',
-      fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Chief+Officer',
-    },
   ];
 
   const pillars = [
@@ -95,25 +216,6 @@ export default function HomePage({ showToast }) {
     },
   ];
 
-  const faqs = [
-    {
-      q: 'What counseling services are provided by the Counseling Division?',
-      a: 'We offer free, confidential individual & family counseling, youth and adolescent guidance, psychosocial first aid during crises, community empowerment workshops, and addiction recovery referrals across all 25 districts.',
-    },
-    {
-      q: 'Is my personal information kept strictly confidential?',
-      a: 'Yes. Every certified counseling officer operates under the National Code of Ethics, ensuring complete privacy and confidentiality for all clients and families.',
-    },
-    {
-      q: 'What is the procedure for drug addiction rehabilitation referrals?',
-      a: 'Our district officers conduct an initial confidential assessment, provide motivational counseling for both the individual and family, and arrange structured referrals to accredited national rehabilitation centers.',
-    },
-    {
-      q: 'Where are the district counseling centers located?',
-      a: 'Counseling units operate inside all 25 District Secretariats and selected Divisional Secretariats island-wide, open Monday to Friday from 8.30 A.M. to 4.15 P.M.',
-    },
-  ];
-
   return (
     <main id="home">
       {/* 5. HERO BANNER: OUR VALUES */}
@@ -163,7 +265,9 @@ export default function HomePage({ showToast }) {
               {t.latestNews}
             </span>
             <p className="text-xs sm:text-sm font-medium text-gov-text truncate pr-4">
-              Island-wide Mental Health &amp; Family Resilience Clinics now open across all 25 District Secretariats • Call 1920 / 1926 for free support.
+              {newsList.length > 0
+                ? `${newsList[0].title_en} — ${newsList[0].content_en}`
+                : 'Island-wide Mental Health & Family Resilience Clinics now open across all 25 District Secretariats • Call 1920 / 1926 for free support.'}
             </p>
           </div>
         </div>
@@ -180,7 +284,7 @@ export default function HomePage({ showToast }) {
             <div className="flex items-center justify-between px-4 py-2.5 bg-[#2A2D30] text-slate-200 text-xs">
               <div className="flex items-center gap-3">
                 <i className="fa-solid fa-bars" />
-                <span className="font-mono font-semibold">01.pdf</span>
+                <span className="font-mono font-semibold">{latestDoc ? latestDoc.file_name : '01.pdf'}</span>
               </div>
               <div className="hidden sm:flex items-center gap-3">
                 <span className="bg-black/40 px-2 py-0.5 rounded">1 / 18</span>
@@ -188,7 +292,7 @@ export default function HomePage({ showToast }) {
               </div>
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => showToast?.('Downloading National Counseling Policy (01.pdf)...')}
+                  onClick={() => handleDownloadPdf(latestDoc)}
                   className="hover:text-gov-yellow transition"
                   title="Download PDF"
                 >
@@ -217,17 +321,17 @@ export default function HomePage({ showToast }) {
                 />
                 <p className="text-[10px] font-bold uppercase tracking-widest text-gov-olive">Counseling Division</p>
                 <h3 className="text-lg font-extrabold text-gov-brown mt-2 leading-tight">
-                  National Counseling Policy &amp; Code of Ethics Handbook
+                  {latestDoc ? latestDoc.title : 'National Counseling Policy & Code of Ethics Handbook'}
                 </h3>
                 <p className="text-xs text-slate-600 mt-2">
                   Ministry of Rural Development, Social Security and Community Empowerment
                 </p>
                 <div className="mt-6 flex gap-2">
                   <button
-                    onClick={() => showToast?.('Downloading 01.pdf (2.4 MB)...')}
+                    onClick={() => handleDownloadPdf(latestDoc)}
                     className="bg-gov-brown hover:bg-gov-brown-dark text-white text-xs font-bold px-4 py-2 rounded transition"
                   >
-                    Download Full PDF
+                    {latestDoc ? `Download Full PDF (${latestDoc.file_size || 'PDF'})` : 'Download Full PDF'}
                   </button>
                 </div>
               </div>
@@ -239,41 +343,42 @@ export default function HomePage({ showToast }) {
       {/* 7. TWO-COLUMN FEATURED PROGRAMS / POSTERS ROW */}
       <section id="programs" className="bg-gov-sand py-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-6">
-          <div className="bg-gov-ivory rounded-xl overflow-hidden border border-gov-border shadow-md">
-            <div className="relative h-64 bg-gov-brown">
-              <img
-                src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80"
-                alt="National Family Empowerment Program"
-                className="w-full h-full object-cover opacity-90"
-                onError={(e) => {
-                  e.currentTarget.src = 'https://placehold.co/800x400/6E4B0B/FFFFFF?text=Family+Empowerment';
-                }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-gov-brown/95 via-gov-brown/40 to-transparent flex flex-col justify-end p-6 text-white">
-                <span className="text-xs font-bold text-gov-yellow uppercase">2026 National Initiative</span>
-                <h3 className="text-xl font-extrabold mt-1">National Mental Health &amp; Family Empowerment Program</h3>
-                <p className="text-xs text-white/90 mt-1">පවුල් සවිබලගැන්වීමේ හා මානසික සුවතා ජාතික වැඩසටහන</p>
-              </div>
-            </div>
-          </div>
+          {programs.slice(0, 2).map((prog, idx) => {
+            const isBlue = idx % 2 === 1;
+            const imgSrc = prog.image_url
+              ? prog.image_url.startsWith('http')
+                ? prog.image_url
+                : `${API_BASE}${prog.image_url}`
+              : isBlue
+              ? 'https://placehold.co/800x400/0F5298/FFFFFF?text=Awareness+Campaign'
+              : 'https://placehold.co/800x400/6E4B0B/FFFFFF?text=Family+Empowerment';
 
-          <div className="bg-gov-ivory rounded-xl overflow-hidden border border-gov-border shadow-md">
-            <div className="relative h-64 bg-val-blue">
-              <img
-                src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80"
-                alt="Community Awareness Campaign"
-                className="w-full h-full object-cover opacity-90"
-                onError={(e) => {
-                  e.currentTarget.src = 'https://placehold.co/800x400/0F5298/FFFFFF?text=Awareness+Campaign';
-                }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-val-blue/95 via-val-blue/40 to-transparent flex flex-col justify-end p-6 text-white">
-                <span className="text-xs font-bold text-gov-yellow uppercase">Public Awareness</span>
-                <h3 className="text-xl font-extrabold mt-1">Youth Guidance &amp; Positive Living Campaigns</h3>
-                <p className="text-xs text-white/90 mt-1">සිහිනුවණින් යුතු අනාගතයක් — Together we build resilience.</p>
+            return (
+              <div key={prog.id || idx} className="bg-gov-ivory rounded-xl overflow-hidden border border-gov-border shadow-md">
+                <div className={`relative h-64 ${isBlue ? 'bg-val-blue' : 'bg-gov-brown'}`}>
+                  <img
+                    src={imgSrc}
+                    alt={prog.title_en}
+                    className="w-full h-full object-cover opacity-90"
+                    onError={(e) => {
+                      e.currentTarget.src = isBlue
+                        ? 'https://placehold.co/800x400/0F5298/FFFFFF?text=Awareness+Campaign'
+                        : 'https://placehold.co/800x400/6E4B0B/FFFFFF?text=Family+Empowerment';
+                    }}
+                  />
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-t ${
+                      isBlue ? 'from-val-blue/95 via-val-blue/40' : 'from-gov-brown/95 via-gov-brown/40'
+                    } to-transparent flex flex-col justify-end p-6 text-white`}
+                  >
+                    <span className="text-xs font-bold text-gov-yellow uppercase">{prog.badge}</span>
+                    <h3 className="text-xl font-extrabold mt-1">{prog.title_en}</h3>
+                    {prog.subtitle_si && <p className="text-xs text-white/90 mt-1">{prog.subtitle_si}</p>}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </section>
 
@@ -288,7 +393,7 @@ export default function HomePage({ showToast }) {
 
           <div className="grid sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
             {leaders.map((person, idx) => (
-              <div key={idx} className="bg-white p-2.5 rounded-lg shadow-md border border-gov-border/60">
+              <div key={person.id || idx} className="bg-white p-2.5 rounded-lg shadow-md border border-gov-border/60">
                 <img
                   src={person.img}
                   alt={person.name}
@@ -429,7 +534,7 @@ export default function HomePage({ showToast }) {
             {faqs.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div key={idx} className={`faq-item bg-white rounded-lg border border-gov-border/60 shadow-sm ${isOpen ? 'open' : ''}`}>
+                <div key={item.id || idx} className={`faq-item bg-white rounded-lg border border-gov-border/60 shadow-sm ${isOpen ? 'open' : ''}`}>
                   <button
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                     className="w-full px-5 py-4 flex items-center justify-between text-left font-bold text-sm text-gov-brown"

@@ -13,6 +13,7 @@ import ProgramsPage from './pages/ProgramsPage';
 import DownloadPage from './pages/DownloadPage';
 import NewsPage from './pages/NewsPage';
 import ContactPage from './pages/ContactPage';
+import AdminPage from './pages/AdminPage';
 
 export default function App() {
   const [toastMsg, setToastMsg] = useState('');
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/download" element={<DownloadPage showToast={showToast} />} />
               <Route path="/news" element={<NewsPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/admin" element={<AdminPage showToast={showToast} />} />
             </Routes>
           </main>
 

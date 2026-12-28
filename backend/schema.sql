@@ -1,0 +1,42 @@
+CREATE TABLE IF NOT EXISTS news (
+  id SERIAL PRIMARY KEY,
+  title_en VARCHAR(200) NOT NULL,
+  title_si VARCHAR(200),
+  title_ta VARCHAR(200),
+  content_en TEXT NOT NULL,
+  category VARCHAR(50) DEFAULT 'Announcement',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS faqs (
+  id SERIAL PRIMARY KEY,
+  question_en VARCHAR(300) NOT NULL,
+  answer_en TEXT NOT NULL,
+  display_order INT DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS programs (
+  id SERIAL PRIMARY KEY,
+  badge VARCHAR(80) DEFAULT '2026 Initiative',
+  title_en VARCHAR(200) NOT NULL,
+  subtitle_si VARCHAR(200),
+  image_url VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS leaders (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  role VARCHAR(150) NOT NULL,
+  image_url VARCHAR(255),
+  display_order INT DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_path VARCHAR(255) NOT NULL,
+  file_size VARCHAR(30),
+  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

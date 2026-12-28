@@ -1,7 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getFaqs } from '../services/api';
+
+const DEFAULT_FAQS = [
+  {
+    id: 'default-1',
+    q: 'What counseling services are provided by the Counseling Division?',
+    a: 'We offer free, confidential individual & family counseling, youth and adolescent guidance, psychosocial first aid during crises, community empowerment workshops, and addiction recovery referrals across all 25 districts.',
+  },
+  {
+    id: 'default-2',
+    q: 'Is my personal information kept strictly confidential?',
+    a: 'Yes. Every certified counseling officer operates under the National Code of Ethics, ensuring complete privacy and confidentiality for all clients and families.',
+  },
+  {
+    id: 'default-3',
+    q: 'What is the procedure for drug addiction rehabilitation referrals?',
+    a: 'Our district officers conduct an initial confidential assessment, provide motivational counseling for both the individual and family, and arrange structured referrals to accredited national rehabilitation centers.',
+  },
+  {
+    id: 'default-4',
+    q: 'Where are the district counseling centers located?',
+    a: 'Counseling units operate inside all 25 District Secretariats and selected Divisional Secretariats island-wide, open Monday to Friday from 8.30 A.M. to 4.15 P.M.',
+  },
+];
 
 export default function ServicesPage() {
   const [openFaq, setOpenFaq] = useState(null);
+  const [faqs, setFaqs] = useState(DEFAULT_FAQS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getFaqs()
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setFaqs(
+            data.map((item) => ({
+              id: item.id,
+              q: item.question_en,
+              a: item.answer_en,
+            }))
+          );
+        }
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error('Error loading FAQs:', err);
+        setLoading(false);
+      });
+  }, []);
 
   const pillars = [
     {
@@ -18,25 +64,6 @@ export default function ServicesPage() {
     },
   ];
 
-  const faqs = [
-    {
-      q: 'What counseling services are provided by the Counseling Division?',
-      a: 'We offer free, confidential individual & family counseling, youth and adolescent guidance, psychosocial first aid during crises, community empowerment workshops, and addiction recovery referrals across all 25 districts.',
-    },
-    {
-      q: 'Is my personal information kept strictly confidential?',
-      a: 'Yes. Every certified counseling officer operates under the National Code of Ethics, ensuring complete privacy and confidentiality for all clients and families.',
-    },
-    {
-      q: 'What is the procedure for drug addiction rehabilitation referrals?',
-      a: 'Our district officers conduct an initial confidential assessment, provide motivational counseling for both the individual and family, and arrange structured referrals to accredited national rehabilitation centers.',
-    },
-    {
-      q: 'Where are the district counseling centers located?',
-      a: 'Counseling units operate inside all 25 District Secretariats and selected Divisional Secretariats island-wide, open Monday to Friday from 8.30 A.M. to 4.15 P.M.',
-    },
-  ];
-
   return (
     <>
       {/* Three Core Pillar Cards */}
@@ -49,23 +76,42 @@ export default function ServicesPage() {
       >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-3 gap-6">
           {pillars.map((pillar, idx) => (
-            <div key={idx} className="bg-gov-yellow/95 border-2 border-gov-brown rounded-xl p-6 text-center shadow-xl">
-              <h3 className="text-lg font-extrabold text-gov-brown mb-2">{pillar.title}</h3>
-              <p className="text-xs sm:text-sm text-gov-text leading-relaxed">{pillar.desc}</p>
+            <div
+              key={idx}
+              className="bg-gov-yellow/95 border-2 border-gov-brown rounded-xl p-6 text-center shadow-xl"
+            >
+              <h3 className="text-lg font-extrabold text-gov-brown mb-2">
+                {pillar.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-gov-text leading-relaxed">
+                {pillar.desc}
+              </p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Interactive FAQs */}
+      {/* Interactive FAQs (Live from PostgreSQL) */}
       <section className="bg-gov-beige py-14">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown text-center mb-8">FAQs</h2>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown text-center mb-8">
+            FAQs
+          </h2>
+
+          {loading && (
+            <p className="text-sm text-gov-text/70 text-center mb-4">
+              Loading FAQs...
+            </p>
+          )}
+
           <div className="space-y-3">
             {faqs.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div key={idx} className="bg-white rounded-lg border border-gov-border/60 shadow-sm">
+                <div
+                  key={item.id || idx}
+                  className="bg-white rounded-lg border border-gov-border/60 shadow-sm"
+                >
                   <button
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                     className="w-full px-5 py-4 flex items-center justify-between text-left font-bold text-sm text-gov-brown"
