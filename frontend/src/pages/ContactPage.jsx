@@ -1,46 +1,52 @@
-import React from 'react';
-
-export default function ContactPage({ onOpenBooking }) {
+export default function ContactPage() {
   return (
-    <section className="py-16 sm:py-20 bg-surface">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <span className="text-maroon font-bold text-xs uppercase tracking-widest">Get in Touch</span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-navy mt-2">Contact Counseling Division</h2>
-          <div className="w-20 h-1 bg-gold mx-auto mt-4 rounded-full"></div>
-        </div>
-
-        <div className="grid lg:grid-cols-2 gap-8">
-          <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-5">
-            <h3 className="text-xl font-extrabold text-navy">Head Office</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Ministry of Rural Development, Social Security and Community Empowerment<br />
-              Sethsiripaya – Stage II, Battaramulla, Sri Lanka.
-            </p>
-            <div className="space-y-3 text-sm text-slate-700 pt-2 border-t border-slate-100">
-              <p><i className="fa-solid fa-phone-volume text-maroon w-6"></i> <strong>Hotline:</strong> 1920 / +94 11 286 2441</p>
-              <p><i className="fa-solid fa-fax text-maroon w-6"></i> <strong>Fax:</strong> +94 11 286 2442</p>
-              <p><i className="fa-solid fa-envelope text-maroon w-6"></i> <strong>Email:</strong> info@counseling.gov.lk</p>
-              <p><i className="fa-regular fa-clock text-maroon w-6"></i> <strong>Hours:</strong> Mon – Fri: 8.30 A.M. – 4.15 P.M.</p>
+    <section className="bg-gov-sand py-12 min-h-[60vh]">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+        <div className="bg-gov-cream rounded-2xl p-6 sm:p-8 border border-gov-border shadow-md">
+          <h3 className="text-center text-sm sm:text-base font-bold text-gov-brown mb-6">
+            Please scan the QR code provided below to lodge your confidential inquiry or complaint with the Internal Affairs Unit
+          </h3>
+          <div className="grid sm:grid-cols-2 gap-6 max-w-xl mx-auto">
+            {/* Emblem Card */}
+            <div className="bg-white rounded-xl border border-gov-brown overflow-hidden shadow-sm flex flex-col">
+              <div className="flex-1 flex items-center justify-center p-6">
+                <div className="w-32 h-32 rounded-full bg-gov-yellow border-4 border-gov-brown flex items-center justify-center text-gov-brown text-5xl">
+                  <i className="fa-solid fa-shield-halved" />
+                </div>
+              </div>
+              <div className="bg-gov-yellow text-gov-brown text-center text-xs font-extrabold py-2.5 border-t border-gov-brown">
+                INTERNAL AFFAIRS UNIT
+              </div>
             </div>
-            <div className="pt-4">
-              <button
-                onClick={() => onOpenBooking()}
-                className="bg-maroon hover:bg-maroon-dark text-white font-bold px-6 py-3 rounded-lg shadow transition"
-              >
-                <i className="fa-regular fa-calendar-check text-gold mr-2"></i>Book an Online Appointment
-              </button>
-            </div>
-          </div>
 
-          <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 h-80 lg:h-auto min-h-[320px]">
-            <iframe
-              title="Sethsiripaya Stage II Battaramulla Location Map"
-              src="https://www.google.com/maps?q=Sethsiripaya+Stage+II,+Battaramulla,+Sri+Lanka&output=embed"
-              className="w-full h-full border-0"
-              allowFullScreen
-              loading="lazy"
-            />
+            {/* QR Code SVG Card */}
+            <div className="bg-white rounded-xl border border-gov-brown overflow-hidden shadow-sm flex flex-col">
+              <div className="flex-1 flex items-center justify-center p-6">
+                <svg viewBox="0 0 120 120" className="w-32 h-32" xmlns="http://www.w3.org/2000/svg" aria-label="QR Code">
+                  <rect width="120" height="120" fill="#ffffff" />
+                  <rect x="10" y="10" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
+                  <rect x="19" y="19" width="14" height="14" fill="#3A2B12" />
+                  <rect x="78" y="10" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
+                  <rect x="87" y="19" width="14" height="14" fill="#3A2B12" />
+                  <rect x="10" y="78" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
+                  <rect x="19" y="87" width="14" height="14" fill="#3A2B12" />
+                  <rect x="52" y="14" width="8" height="8" fill="#3A2B12" />
+                  <rect x="52" y="28" width="8" height="16" fill="#3A2B12" />
+                  <rect x="64" y="22" width="6" height="6" fill="#3A2B12" />
+                  <rect x="14" y="52" width="16" height="8" fill="#3A2B12" />
+                  <rect x="38" y="52" width="22" height="16" fill="#6E4B0B" />
+                  <rect x="68" y="52" width="12" height="8" fill="#3A2B12" />
+                  <rect x="88" y="52" width="22" height="8" fill="#3A2B12" />
+                  <rect x="52" y="76" width="10" height="18" fill="#3A2B12" />
+                  <rect x="70" y="76" width="18" height="10" fill="#3A2B12" />
+                  <rect x="94" y="76" width="16" height="16" fill="#3A2B12" />
+                  <rect x="70" y="96" width="20" height="14" fill="#3A2B12" />
+                </svg>
+              </div>
+              <div className="bg-gov-yellow text-gov-brown text-center text-xs font-extrabold py-2.5 border-t border-gov-brown">
+                PLEASE SCAN THE QR CODE
+              </div>
+            </div>
           </div>
         </div>
       </div>

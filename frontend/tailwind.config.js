@@ -4,13 +4,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: '#0B2D5B',
-        'navy-dark': '#071E3D',
-        maroon: '#7A1C2E',
-        'maroon-dark': '#5D1422',
-        gold: '#D4A017',
-        'gold-light': '#F3E3B3',
-        surface: '#F4F6F9',
+        'gov-brown': '#0A6E8A',
+        'gov-brown-dark': '#075267',
+        'gov-olive': '#1488A6',
+        'gov-beige': '#EAF4F7',
+        'gov-sand': '#D5E9EF',
+        'gov-cream': '#F4FAFC',
+        'gov-ivory': '#FFFFFF',
+        'gov-yellow': '#E0F2FE',
+        'gov-text': '#1E293B',
+        'gov-border': '#B6D4DE',
+        'val-blue': '#0284C7',
       },
       fontFamily: {
         sans: ['Inter', '"Noto Sans Sinhala"', '"Noto Sans Tamil"', 'sans-serif'],

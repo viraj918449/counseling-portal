@@ -1,193 +1,451 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 
-export default function HomePage({ onOpenBooking }) {
+export default function HomePage({ showToast }) {
   const { t } = useLanguage();
-  const [slide, setSlide] = useState(0);
-  const [counts, setCounts] = useState({ families: 0, districts: 0, counselors: 0, workshops: 0 });
-  const statsRef = useRef(null);
-  const countedRef = useRef(false);
+  const [openFaq, setOpenFaq] = useState(null);
 
-  const slides = [
+  const values = [
+    { icon: 'fa-handshake', si: 'එකමුතුකම', en: 'Unity', ta: 'ஒற்றுமை' },
+    { icon: 'fa-heart-pulse', si: 'ආත්ම ශක්තිය', en: 'Self Esteem', ta: 'தன்னம்பிக்கை' },
+    { icon: 'fa-scale-balanced', si: 'වගවීම', en: 'Accountability', ta: 'பொறுப்புக்கூறல்' },
+    { icon: 'fa-shield-heart', si: 'විශ්වාසය', en: 'Trust', ta: 'நம்பிக்கை' },
+    { icon: 'fa-compass', si: 'නිවැරදි දැක්ම', en: 'Realism', ta: 'சரியான நோக்கு' },
+    { icon: 'fa-lock', si: 'රහස්‍යභාවය', en: 'Confidentiality', ta: 'இரகசியத்தன்மை' },
+  ];
+
+  const leaders = [
     {
-      img: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=1600&q=80',
-      badge: 'Official National Service',
-      badgeIcon: 'fa-shield-halved',
-      title: t('hero1Title'),
-      desc: 'Empowering individuals, families, and communities across all 25 districts of Sri Lanka through professional counseling services.',
+      name: 'Secretary to the Ministry',
+      role: 'MRDS Sri Lanka',
+      img: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80',
+      fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Secretary',
     },
     {
-      img: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1600&q=80',
-      badge: 'Family & Youth Guidance',
-      badgeIcon: 'fa-people-roof',
-      title: 'Building Resilient Families for a Healthy Nation',
-      desc: 'Specialized family harmony, youth mentorship, and psychosocial empowerment programs delivered by certified government counselors.',
+      name: 'Director',
+      role: 'Counseling Division',
+      img: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
+      fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Director',
     },
     {
-      img: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1600&q=80',
-      badge: 'Capacity Building',
-      badgeIcon: 'fa-chalkboard-user',
-      title: 'Nationwide Community Awareness & Training',
-      desc: 'Over 1,240 workshops conducted across rural and urban communities to promote mental well-being and reduce stigma.',
+      name: 'Chief Counseling Officer',
+      role: 'National Coordination Unit',
+      img: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&w=400&q=80',
+      fallback: 'https://placehold.co/320x380/E8D7B9/6E4B0B?text=Chief+Officer',
     },
   ];
 
-  useEffect(() => {
-    const timer = setInterval(() => setSlide((prev) => (prev + 1) % slides.length), 6500);
-    return () => clearInterval(timer);
-  }, [slides.length]);
+  const pillars = [
+    {
+      title: 'Individual & Family Counseling',
+      desc: 'Confidential one-on-one and family therapy to resolve interpersonal challenges, stress, and emotional distress.',
+    },
+    {
+      title: 'Psychosocial Support',
+      desc: 'Rapid psychological first aid, crisis intervention, and trauma care delivered by certified district counseling officers.',
+    },
+    {
+      title: 'Community Empowerment',
+      desc: 'Coordinating village-level mental wellness workshops, youth mentorship, and social security guidance programs.',
+    },
+  ];
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !countedRef.current) {
-          countedRef.current = true;
-          const targets = { families: 42850, districts: 25, counselors: 180, workshops: 1240 };
-          Object.keys(targets).forEach((key) => {
-            let current = 0;
-            const step = Math.max(1, Math.ceil(targets[key] / 60));
-            const interval = setInterval(() => {
-              current += step;
-              if (current >= targets[key]) {
-                setCounts((prev) => ({ ...prev, [key]: targets[key] }));
-                clearInterval(interval);
-              } else {
-                setCounts((prev) => ({ ...prev, [key]: current }));
-              }
-            }, 25);
-          });
-        }
-      },
-      { threshold: 0.3 }
-    );
-    if (statsRef.current) observer.observe(statsRef.current);
-    return () => observer.disconnect();
-  }, []);
+  const gallery = [
+    {
+      src: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=600&q=80',
+      alt: 'Workshop session',
+      fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+1',
+    },
+    {
+      src: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80',
+      alt: 'National forum',
+      fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+2',
+    },
+    {
+      src: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=600&q=80',
+      alt: 'Counselor briefing',
+      fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+3',
+    },
+  ];
+
+  const videos = [
+    {
+      category: 'Counseling',
+      title: 'National Mental Health Awareness Statement 2026',
+      toast: 'Playing video: World Mental Health Day Statement',
+      img: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      category: 'Family Support',
+      title: 'Building resilient and supportive rural families',
+      toast: 'Playing video: Family Harmony & Communication',
+      img: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      category: 'Youth Guidance',
+      title: 'Managing exam stress & career pathways workshop',
+      toast: 'Playing video: Youth Stress Management',
+      img: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      category: 'Media Briefing',
+      title: 'Awareness program on Counseling Division services',
+      toast: 'Playing video: District Counseling Outreach',
+      img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80',
+    },
+  ];
+
+  const faqs = [
+    {
+      q: 'What counseling services are provided by the Counseling Division?',
+      a: 'We offer free, confidential individual & family counseling, youth and adolescent guidance, psychosocial first aid during crises, community empowerment workshops, and addiction recovery referrals across all 25 districts.',
+    },
+    {
+      q: 'Is my personal information kept strictly confidential?',
+      a: 'Yes. Every certified counseling officer operates under the National Code of Ethics, ensuring complete privacy and confidentiality for all clients and families.',
+    },
+    {
+      q: 'What is the procedure for drug addiction rehabilitation referrals?',
+      a: 'Our district officers conduct an initial confidential assessment, provide motivational counseling for both the individual and family, and arrange structured referrals to accredited national rehabilitation centers.',
+    },
+    {
+      q: 'Where are the district counseling centers located?',
+      a: 'Counseling units operate inside all 25 District Secretariats and selected Divisional Secretariats island-wide, open Monday to Friday from 8.30 A.M. to 4.15 P.M.',
+    },
+  ];
 
   return (
-    <>
-      {/* Hero Slider */}
-      <section className="relative h-[460px] sm:h-[520px] lg:h-[560px] bg-navy-dark overflow-hidden">
-        {slides.map((s, idx) => (
-          <div
-            key={idx}
-            className={`absolute inset-0 transition-opacity duration-700 ${
-              slide === idx ? 'opacity-100 visible' : 'opacity-0 invisible'
-            }`}
-          >
-            <img src={s.img} alt={s.title} className="w-full h-full object-cover object-center" />
-            <div className="absolute inset-0 bg-gradient-to-r from-navy-dark/95 via-navy/80 to-transparent"></div>
-            <div className="absolute inset-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center">
-              <div className="max-w-2xl text-white space-y-5">
-                <span className="inline-flex items-center gap-2 bg-maroon/90 border border-gold/60 text-gold-light text-xs font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full">
-                  <i className={`fa-solid ${s.badgeIcon} text-gold`}></i> {s.badge}
-                </span>
-                <h2 className="text-3xl sm:text-5xl font-extrabold leading-tight">{s.title}</h2>
-                <p className="text-sm sm:text-lg text-slate-200 leading-relaxed">{s.desc}</p>
-                <div className="flex flex-wrap gap-3 pt-2">
+    <main id="home">
+      {/* 5. HERO BANNER: OUR VALUES */}
+      <section className="relative bg-gradient-to-r from-gov-yellow via-[#FDF8D7] to-white overflow-hidden border-b border-gov-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-4">
+            <span className="inline-block bg-gov-brown text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded">
+              counseling.stateminsamurdhi.gov.lk
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-gov-brown leading-tight">
+              {t.heroHeadline}
+            </h2>
+            <p className="text-sm text-gov-text/85 leading-relaxed">
+              Building mentally resilient individuals, harmonious families, and empowered communities across all 25 districts of Sri Lanka.
+            </p>
+          </div>
+
+          <div className="lg:col-span-7 bg-white/95 rounded-3xl p-6 sm:p-8 shadow-md border border-gov-border/60">
+            <div className="text-center mb-6">
+              <p className="text-sm font-bold text-val-blue">අපේ පරමාදර්ශ</p>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-val-blue tracking-wide">OUR VALUES</h3>
+              <p className="text-xs font-semibold text-val-blue/80">எமது முன்மாதிரிகள்</p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              {values.map((val, idx) => (
+                <div key={idx} className="rounded-2xl border-2 border-val-blue/80 overflow-hidden bg-white text-center shadow-sm">
+                  <div className="py-4 text-val-blue text-2xl">
+                    <i className={`fa-solid ${val.icon}`} />
+                  </div>
+                  <div className="bg-val-blue text-white py-2 px-1 text-[11px] font-bold leading-tight">
+                    <div>{val.si}</div>
+                    <div>{val.en}</div>
+                    <div className="text-[10px] font-normal">{val.ta}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. LATEST NEWS STRIP & PDF POLICY PREVIEW */}
+      <section id="latest-news" className="bg-gov-beige pb-12">
+        <div className="bg-gov-yellow border-b border-gov-border">
+          <div className="max-w-7xl mx-auto flex items-center gap-4">
+            <span className="bg-gov-brown text-white text-xs font-bold px-5 py-2.5 shrink-0">
+              {t.latestNews}
+            </span>
+            <p className="text-xs sm:text-sm font-medium text-gov-text truncate pr-4">
+              Island-wide Mental Health &amp; Family Resilience Clinics now open across all 25 District Secretariats • Call 1920 / 1926 for free support.
+            </p>
+          </div>
+        </div>
+
+        <div id="policy-pdf" className="max-w-5xl mx-auto px-4 sm:px-6 pt-10">
+          <h2 className="text-2xl sm:text-3xl font-bold text-gov-brown leading-snug">
+            For a compassionate and confidential counseling platform
+          </h2>
+          <p className="text-lg sm:text-xl font-medium text-gov-olive mt-1 mb-6">
+            රහස්‍යභාවය සුරකින මනෝවිද්‍යාත්මක උපදේශන සේවයක් උදෙසා
+          </p>
+
+          <div className="rounded-lg overflow-hidden shadow-lg border border-gov-border bg-[#323639]">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-[#2A2D30] text-slate-200 text-xs">
+              <div className="flex items-center gap-3">
+                <i className="fa-solid fa-bars" />
+                <span className="font-mono font-semibold">01.pdf</span>
+              </div>
+              <div className="hidden sm:flex items-center gap-3">
+                <span className="bg-black/40 px-2 py-0.5 rounded">1 / 18</span>
+                <span>100%</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => showToast?.('Downloading National Counseling Policy (01.pdf)...')}
+                  className="hover:text-gov-yellow transition"
+                  title="Download PDF"
+                >
+                  <i className="fa-solid fa-download" />
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="hover:text-gov-yellow transition"
+                  title="Print"
+                >
+                  <i className="fa-solid fa-print" />
+                </button>
+              </div>
+            </div>
+            <div className="bg-[#525659] p-6 sm:p-10 flex justify-center">
+              <div className="bg-white w-full max-w-md aspect-[3/4] sm:aspect-[4/3] shadow-2xl border-8 border-gov-cream p-6 flex flex-col items-center justify-center text-center">
+                <img
+                  src="/sl-emblem.png"
+                  alt="State Emblem"
+                  className="h-14 w-auto mb-3"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src =
+                      'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Emblem_of_Sri_Lanka.svg/120px-Emblem_of_Sri_Lanka.svg.png';
+                  }}
+                />
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gov-olive">Counseling Division</p>
+                <h3 className="text-lg font-extrabold text-gov-brown mt-2 leading-tight">
+                  National Counseling Policy &amp; Code of Ethics Handbook
+                </h3>
+                <p className="text-xs text-slate-600 mt-2">
+                  Ministry of Rural Development, Social Security and Community Empowerment
+                </p>
+                <div className="mt-6 flex gap-2">
                   <button
-                    onClick={() => onOpenBooking()}
-                    className="bg-gold hover:bg-amber-500 text-navy font-bold px-6 py-3 rounded-lg shadow-lg transition flex items-center gap-2"
+                    onClick={() => showToast?.('Downloading 01.pdf (2.4 MB)...')}
+                    className="bg-gov-brown hover:bg-gov-brown-dark text-white text-xs font-bold px-4 py-2 rounded transition"
                   >
-                    <i className="fa-regular fa-calendar-check"></i> Book a Counseling Session
+                    Download Full PDF
                   </button>
-                  <a
-                    href="tel:1920"
-                    className="bg-white/15 hover:bg-white/25 border border-white/40 text-white font-semibold px-6 py-3 rounded-lg transition flex items-center gap-2"
-                  >
-                    <i className="fa-solid fa-phone text-gold"></i> Emergency Helpline 1920
-                  </a>
                 </div>
               </div>
             </div>
           </div>
-        ))}
+        </div>
+      </section>
 
-        <button onClick={() => setSlide((slide - 1 + slides.length) % slides.length)} className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-gold hover:text-navy text-white transition flex items-center justify-center z-10">
-          <i className="fa-solid fa-chevron-left"></i>
-        </button>
-        <button onClick={() => setSlide((slide + 1) % slides.length)} className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-gold hover:text-navy text-white transition flex items-center justify-center z-10">
-          <i className="fa-solid fa-chevron-right"></i>
-        </button>
+      {/* 7. TWO-COLUMN FEATURED PROGRAMS / POSTERS ROW */}
+      <section id="programs" className="bg-gov-sand py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-6">
+          <div className="bg-gov-ivory rounded-xl overflow-hidden border border-gov-border shadow-md">
+            <div className="relative h-64 bg-gov-brown">
+              <img
+                src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=800&q=80"
+                alt="National Family Empowerment Program"
+                className="w-full h-full object-cover opacity-90"
+                onError={(e) => {
+                  e.currentTarget.src = 'https://placehold.co/800x400/6E4B0B/FFFFFF?text=Family+Empowerment';
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-gov-brown/95 via-gov-brown/40 to-transparent flex flex-col justify-end p-6 text-white">
+                <span className="text-xs font-bold text-gov-yellow uppercase">2026 National Initiative</span>
+                <h3 className="text-xl font-extrabold mt-1">National Mental Health &amp; Family Empowerment Program</h3>
+                <p className="text-xs text-white/90 mt-1">පවුල් සවිබලගැන්වීමේ හා මානසික සුවතා ජාතික වැඩසටහන</p>
+              </div>
+            </div>
+          </div>
 
-        <div className="absolute bottom-14 left-1/2 -translate-x-1/2 flex gap-2.5 z-10">
-          {slides.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => setSlide(idx)}
-              className={`h-2 rounded-full transition-all ${slide === idx ? 'w-8 bg-gold' : 'w-2.5 bg-white/50 hover:bg-white'}`}
-            />
+          <div className="bg-gov-ivory rounded-xl overflow-hidden border border-gov-border shadow-md">
+            <div className="relative h-64 bg-val-blue">
+              <img
+                src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=80"
+                alt="Community Awareness Campaign"
+                className="w-full h-full object-cover opacity-90"
+                onError={(e) => {
+                  e.currentTarget.src = 'https://placehold.co/800x400/0F5298/FFFFFF?text=Awareness+Campaign';
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-val-blue/95 via-val-blue/40 to-transparent flex flex-col justify-end p-6 text-white">
+                <span className="text-xs font-bold text-gov-yellow uppercase">Public Awareness</span>
+                <h3 className="text-xl font-extrabold mt-1">Youth Guidance &amp; Positive Living Campaigns</h3>
+                <p className="text-xs text-white/90 mt-1">සිහිනුවණින් යුතු අනාගතයක් — Together we build resilience.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. LEADING REPRESENTATIVES */}
+      <section id="leaders" className="bg-gov-beige py-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="text-sm font-bold text-gov-brown">Leading Representatives For</p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-text mt-1">
+            Counseling &amp; Community Empowerment
+          </h2>
+          <div className="w-20 h-1 bg-gov-brown mx-auto mt-3 mb-10 rounded-full" />
+
+          <div className="grid sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {leaders.map((person, idx) => (
+              <div key={idx} className="bg-white p-2.5 rounded-lg shadow-md border border-gov-border/60">
+                <img
+                  src={person.img}
+                  alt={person.name}
+                  className="w-full h-60 object-cover object-top rounded"
+                  onError={(e) => {
+                    e.currentTarget.src = person.fallback;
+                  }}
+                />
+                <div className="pt-3 pb-1">
+                  <h3 className="font-bold text-sm text-gov-brown">{person.name}</h3>
+                  <p className="text-xs text-slate-600">{person.role}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. THREE CORE PILLAR CARDS OVER SCENIC SUNRISE BANNER */}
+      <section
+        id="pillars"
+        className="relative py-20 bg-cover bg-center"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(110,75,11,0.35), rgba(58,43,18,0.45)), url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80')",
+        }}
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-3 gap-6">
+          {pillars.map((pillar, idx) => (
+            <div key={idx} className="bg-gov-yellow/95 border-2 border-gov-brown rounded-xl p-6 text-center shadow-xl">
+              <h3 className="text-lg font-extrabold text-gov-brown mb-2">{pillar.title}</h3>
+              <p className="text-xs sm:text-sm text-gov-text leading-relaxed">{pillar.desc}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Quick Access Strip */}
-      <section className="relative z-20 -mt-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <button onClick={() => onOpenBooking()} className="bg-white rounded-xl p-5 shadow-lg border-b-4 border-navy hover:border-gold hover:-translate-y-1 transition text-left flex items-center gap-4 group">
-            <div className="w-12 h-12 rounded-lg bg-navy/10 text-navy flex items-center justify-center shrink-0 group-hover:bg-navy group-hover:text-gold transition">
-              <i className="fa-regular fa-calendar-check text-xl"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-navy text-sm">Online Appointment</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Schedule a private session</p>
-            </div>
-          </button>
-
-          <a href="tel:1920" className="bg-white rounded-xl p-5 shadow-lg border-b-4 border-maroon hover:border-gold hover:-translate-y-1 transition flex items-center gap-4 group">
-            <div className="w-12 h-12 rounded-lg bg-maroon/10 text-maroon flex items-center justify-center shrink-0 group-hover:bg-maroon group-hover:text-gold transition">
-              <i className="fa-solid fa-phone-volume text-xl"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-navy text-sm">24/7 Helpline (1920)</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Immediate crisis support</p>
-            </div>
-          </a>
-
-          <Link to="/directory" className="bg-white rounded-xl p-5 shadow-lg border-b-4 border-navy hover:border-gold hover:-translate-y-1 transition flex items-center gap-4 group">
-            <div className="w-12 h-12 rounded-lg bg-navy/10 text-navy flex items-center justify-center shrink-0 group-hover:bg-navy group-hover:text-gold transition">
-              <i className="fa-solid fa-location-dot text-xl"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-navy text-sm">Find a Counselor</h3>
-              <p className="text-xs text-slate-500 mt-0.5">25 District Centers</p>
-            </div>
-          </Link>
-
-          <Link to="/bulletins?tab=circulars" className="bg-white rounded-xl p-5 shadow-lg border-b-4 border-gold hover:border-navy hover:-translate-y-1 transition flex items-center gap-4 group">
-            <div className="w-12 h-12 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 group-hover:bg-gold group-hover:text-navy transition">
-              <i className="fa-solid fa-file-arrow-down text-xl"></i>
-            </div>
-            <div>
-              <h3 className="font-bold text-navy text-sm">Download Circulars</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Official PDFs &amp; Policies</p>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* Impact Statistics */}
-      <section ref={statsRef} className="mt-16 py-16 bg-navy text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
-          <div className="p-4">
-            <div className="text-4xl sm:text-5xl font-extrabold text-gold">{counts.families.toLocaleString()}+</div>
-            <div className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-200 mt-2">Families Counseled</div>
-          </div>
-          <div className="p-4">
-            <div className="text-4xl sm:text-5xl font-extrabold text-gold">{counts.districts}+</div>
-            <div className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-200 mt-2">Districts Covered</div>
-          </div>
-          <div className="p-4">
-            <div className="text-4xl sm:text-5xl font-extrabold text-gold">{counts.counselors}+</div>
-            <div className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-200 mt-2">Certified Counselors</div>
-          </div>
-          <div className="p-4">
-            <div className="text-4xl sm:text-5xl font-extrabold text-gold">{counts.workshops.toLocaleString()}+</div>
-            <div className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-200 mt-2">Community Workshops</div>
+      {/* 10. PHOTO GALLERY / EVENTS STRIP */}
+      <section className="bg-gov-sand py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-md border border-gov-border/60 grid sm:grid-cols-3 gap-4">
+            {gallery.map((item, idx) => (
+              <img
+                key={idx}
+                src={item.src}
+                alt={item.alt}
+                className="w-full h-48 object-cover rounded-lg"
+                onError={(e) => {
+                  e.currentTarget.src = item.fallback;
+                }}
+              />
+            ))}
           </div>
         </div>
       </section>
-    </>
+
+      {/* 11. VIDEO & MEDIA GRID */}
+      <section className="bg-gov-beige py-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {videos.map((vid, idx) => (
+            <article key={idx} className="bg-white rounded-xl overflow-hidden shadow-sm border border-gov-border/60">
+              <div className="relative h-36 bg-gov-brown">
+                <img src={vid.img} alt={vid.category} className="w-full h-full object-cover opacity-80" />
+                <button
+                  onClick={() => showToast?.(vid.toast)}
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  <span className="w-11 h-11 rounded-full bg-white/90 text-gov-brown flex items-center justify-center shadow-lg">
+                    <i className="fa-solid fa-play ml-0.5" />
+                  </span>
+                </button>
+              </div>
+              <div className="p-3.5">
+                <h4 className="font-bold text-xs text-gov-brown">{vid.category}</h4>
+                <p className="text-[11px] text-slate-600 mt-1">{vid.title}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 12. INTERNAL AFFAIRS UNIT & QR CODE SECTION */}
+      <section className="bg-gov-sand py-12">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <div className="bg-gov-cream rounded-2xl p-6 sm:p-8 border border-gov-border shadow-md">
+            <h3 className="text-center text-sm sm:text-base font-bold text-gov-brown mb-6">
+              Please scan the QR code provided below to lodge your confidential inquiry or complaint with the Internal Affairs Unit
+            </h3>
+            <div className="grid sm:grid-cols-2 gap-6 max-w-xl mx-auto">
+              <div className="bg-white rounded-xl border border-gov-brown overflow-hidden shadow-sm flex flex-col">
+                <div className="flex-1 flex items-center justify-center p-6">
+                  <div className="w-32 h-32 rounded-full bg-gov-yellow border-4 border-gov-brown flex items-center justify-center text-gov-brown text-5xl">
+                    <i className="fa-solid fa-shield-halved" />
+                  </div>
+                </div>
+                <div className="bg-gov-yellow text-gov-brown text-center text-xs font-extrabold py-2.5 border-t border-gov-brown">
+                  INTERNAL AFFAIRS UNIT
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-gov-brown overflow-hidden shadow-sm flex flex-col">
+                <div className="flex-1 flex items-center justify-center p-6">
+                  <svg viewBox="0 0 120 120" className="w-32 h-32" xmlns="http://www.w3.org/2000/svg" aria-label="QR Code">
+                    <rect width="120" height="120" fill="#ffffff" />
+                    <rect x="10" y="10" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
+                    <rect x="19" y="19" width="14" height="14" fill="#3A2B12" />
+                    <rect x="78" y="10" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
+                    <rect x="87" y="19" width="14" height="14" fill="#3A2B12" />
+                    <rect x="10" y="78" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
+                    <rect x="19" y="87" width="14" height="14" fill="#3A2B12" />
+                    <rect x="52" y="14" width="8" height="8" fill="#3A2B12" />
+                    <rect x="52" y="28" width="8" height="16" fill="#3A2B12" />
+                    <rect x="64" y="22" width="6" height="6" fill="#3A2B12" />
+                    <rect x="14" y="52" width="16" height="8" fill="#3A2B12" />
+                    <rect x="38" y="52" width="22" height="16" fill="#6E4B0B" />
+                    <rect x="68" y="52" width="12" height="8" fill="#3A2B12" />
+                    <rect x="88" y="52" width="22" height="8" fill="#3A2B12" />
+                    <rect x="52" y="76" width="10" height="18" fill="#3A2B12" />
+                    <rect x="70" y="76" width="18" height="10" fill="#3A2B12" />
+                    <rect x="94" y="76" width="16" height="16" fill="#3A2B12" />
+                    <rect x="70" y="96" width="20" height="14" fill="#3A2B12" />
+                  </svg>
+                </div>
+                <div className="bg-gov-yellow text-gov-brown text-center text-xs font-extrabold py-2.5 border-t border-gov-brown">
+                  PLEASE SCAN THE QR CODE
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 13. INTERACTIVE FAQS ACCORDION */}
+      <section id="faqs" className="bg-gov-beige py-14">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown text-center mb-8">FAQs</h2>
+          <div className="space-y-3">
+            {faqs.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={idx} className={`faq-item bg-white rounded-lg border border-gov-border/60 shadow-sm ${isOpen ? 'open' : ''}`}>
+                  <button
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full px-5 py-4 flex items-center justify-between text-left font-bold text-sm text-gov-brown"
+                  >
+                    <span>{item.q}</span>
+                    <i className="faq-chevron fa-solid fa-chevron-right text-xs transition-transform" />
+                  </button>
+                  <div className="faq-answer px-5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    <p className="pb-4">{item.a}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

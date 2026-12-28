@@ -1,25 +1,55 @@
-/* If using Tailwind v3: */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* If using Tailwind v4, replace the 3 lines above with: @import "tailwindcss"; */
-
-html,
-body,
-#root {
-  width: 100%;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  text-align: left;
-  background-color: #ffffff;
-}
-
-#root {
-  max-width: none;
-}
-
 html {
   scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body.high-contrast {
+  filter: contrast(1.12);
+}
+
+.sl-emblem {
+  height: 70px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .sl-emblem {
+    height: 52px;
+  }
+}
+
+.nav-item {
+  position: relative;
+  padding-bottom: 6px;
+}
+
+.nav-item.active::after,
+.nav-item:hover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background-color: #6E4B0B;
+}
+
+.faq-answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease, padding 0.35s ease;
+}
+
+.faq-item.open .faq-answer {
+  max-height: 260px;
+}
+
+.faq-item.open .faq-chevron {
+  transform: rotate(90deg);
 }
