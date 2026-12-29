@@ -90,10 +90,56 @@ const DEFAULT_PROGRAMS = [
   },
 ];
 
+const DEFAULT_GALLERY = [
+  {
+    src: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=600&q=80',
+    alt: 'Workshop session',
+    fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+1',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80',
+    alt: 'National forum',
+    fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+2',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=600&q=80',
+    alt: 'Counselor briefing',
+    fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+3',
+  },
+];
+
+const DEFAULT_VIDEOS = [
+  {
+    category: 'Counseling',
+    title: 'National Mental Health Awareness Statement 2026',
+    youtubeId: 'YOUR_YOUTUBE_VIDEO_ID_1',
+    img: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=500&q=80',
+  },
+  {
+    category: 'Family Support',
+    title: 'Building resilient and supportive rural families',
+    youtubeId: 'YOUR_YOUTUBE_VIDEO_ID_2',
+    img: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=500&q=80',
+  },
+  {
+    category: 'Youth Guidance',
+    title: 'Managing exam stress & career pathways workshop',
+    youtubeId: 'YOUR_YOUTUBE_VIDEO_ID_3',
+    img: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=500&q=80',
+  },
+  {
+    category: 'Media Briefing',
+    title: 'Awareness program on Counseling Division services',
+    youtubeId: 'YOUR_YOUTUBE_VIDEO_ID_4',
+    img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80',
+  },
+];
+
 export default function HomePage({ showToast }) {
   const { t } = useLanguage();
   const [openFaq, setOpenFaq] = useState(null);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [activeVideo, setActiveVideo] = useState(null);
 
   // Live states from PostgreSQL backend
   const [newsList, setNewsList] = useState([]);
@@ -101,6 +147,8 @@ export default function HomePage({ showToast }) {
   const [programs, setPrograms] = useState(DEFAULT_PROGRAMS);
   const [leaders, setLeaders] = useState(DEFAULT_LEADERS);
   const [faqs, setFaqs] = useState(DEFAULT_FAQS);
+  const [gallery, setGallery] = useState(DEFAULT_GALLERY);
+  const [videos, setVideos] = useState(DEFAULT_VIDEOS);
 
   // Auto-change hero background image every 5 seconds
   useEffect(() => {
@@ -119,13 +167,16 @@ export default function HomePage({ showToast }) {
   useEffect(() => {
     const fetchAll = async () => {
       try {
-        const [newsRes, docsRes, progRes, leadRes, faqRes] = await Promise.allSettled([
-          fetch(`${API_BASE}/api/news`).then((r) => (r.ok ? r.json() : [])),
-          fetch(`${API_BASE}/api/documents`).then((r) => (r.ok ? r.json() : [])),
-          fetch(`${API_BASE}/api/programs`).then((r) => (r.ok ? r.json() : [])),
-          fetch(`${API_BASE}/api/leaders`).then((r) => (r.ok ? r.json() : [])),
-          fetch(`${API_BASE}/api/faqs`).then((r) => (r.ok ? r.json() : [])),
-        ]);
+        const [newsRes, docsRes, progRes, leadRes, faqRes, galRes, vidRes] =
+          await Promise.allSettled([
+            fetch(`${API_BASE}/api/news`).then((r) => (r.ok ? r.json() : [])),
+            fetch(`${API_BASE}/api/documents`).then((r) => (r.ok ? r.json() : [])),
+            fetch(`${API_BASE}/api/programs`).then((r) => (r.ok ? r.json() : [])),
+            fetch(`${API_BASE}/api/leaders`).then((r) => (r.ok ? r.json() : [])),
+            fetch(`${API_BASE}/api/faqs`).then((r) => (r.ok ? r.json() : [])),
+            fetch(`${API_BASE}/api/gallery`).then((r) => (r.ok ? r.json() : [])),
+            fetch(`${API_BASE}/api/videos`).then((r) => (r.ok ? r.json() : [])),
+          ]);
 
         if (newsRes.status === 'fulfilled' && Array.isArray(newsRes.value) && newsRes.value.length > 0) {
           setNewsList(newsRes.value);
@@ -157,6 +208,25 @@ export default function HomePage({ showToast }) {
               id: f.id,
               q: f.question_en,
               a: f.answer_en,
+            }))
+          );
+        }
+        if (galRes.status === 'fulfilled' && Array.isArray(galRes.value) && galRes.value.length > 0) {
+          setGallery(
+            galRes.value.map((g) => ({
+              src: g.image_url.startsWith('http') ? g.image_url : `${API_BASE}${g.image_url}`,
+              alt: g.title || 'Event Photo',
+              fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Event',
+            }))
+          );
+        }
+        if (vidRes.status === 'fulfilled' && Array.isArray(vidRes.value) && vidRes.value.length > 0) {
+          setVideos(
+            vidRes.value.map((v) => ({
+              category: v.category,
+              title: v.title,
+              youtubeId: v.youtube_id,
+              img: v.thumbnail_url || `https://img.youtube.com/vi/${v.youtube_id}/hqdefault.jpg`,
             }))
           );
         }
@@ -210,58 +280,12 @@ export default function HomePage({ showToast }) {
     },
   ];
 
-  const gallery = [
-    {
-      src: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=600&q=80',
-      alt: 'Workshop session',
-      fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+1',
-    },
-    {
-      src: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80',
-      alt: 'National forum',
-      fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+2',
-    },
-    {
-      src: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=600&q=80',
-      alt: 'Counselor briefing',
-      fallback: 'https://placehold.co/500x320/E8D7B9/6E4B0B?text=Workshop+3',
-    },
-  ];
-
-  const videos = [
-    {
-      category: 'Counseling',
-      title: 'National Mental Health Awareness Statement 2026',
-      toast: 'Playing video: World Mental Health Day Statement',
-      img: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=500&q=80',
-    },
-    {
-      category: 'Family Support',
-      title: 'Building resilient and supportive rural families',
-      toast: 'Playing video: Family Harmony & Communication',
-      img: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=500&q=80',
-    },
-    {
-      category: 'Youth Guidance',
-      title: 'Managing exam stress & career pathways workshop',
-      toast: 'Playing video: Youth Stress Management',
-      img: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=500&q=80',
-    },
-    {
-      category: 'Media Briefing',
-      title: 'Awareness program on Counseling Division services',
-      toast: 'Playing video: District Counseling Outreach',
-      img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=500&q=80',
-    },
-  ];
-
   const activeHero = HERO_SLIDES[currentSlide];
 
   return (
     <main id="home">
       {/* 5. HERO BANNER SLIDER (AUTO-CHANGING BACKGROUND + CONTROLS) */}
       <section className="relative overflow-hidden border-b border-gov-border min-h-[540px] flex items-center">
-        {/* Background Slides with smooth fade transition */}
         {HERO_SLIDES.map((slide, idx) => (
           <div
             key={idx}
@@ -272,10 +296,8 @@ export default function HomePage({ showToast }) {
           />
         ))}
 
-        {/* Dark gradient overlay for crisp text readability */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#1f1608]/90 via-[#1f1608]/65 to-[#1f1608]/40" />
 
-        {/* Content */}
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid lg:grid-cols-12 gap-8 items-center w-full">
           <div className="lg:col-span-5 space-y-5 text-white">
             <span className="inline-block bg-gov-yellow text-gov-brown text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded">
@@ -560,7 +582,7 @@ export default function HomePage({ showToast }) {
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown leading-snug">
               Photos Featuring The Latest Events
               <br />
-              From The Division
+              From The Ministry And Affiliated Institutions
             </h2>
           </div>
 
@@ -586,7 +608,7 @@ export default function HomePage({ showToast }) {
         </div>
       </section>
 
-      {/* 11. VIDEO & MEDIA GRID */}
+      {/* 11. VIDEO & MEDIA GRID (YOUTUBE POPUP MODAL) */}
       <section className="bg-gov-beige py-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {videos.map((vid, idx) => (
@@ -594,10 +616,10 @@ export default function HomePage({ showToast }) {
               <div className="relative h-36 bg-gov-brown">
                 <img src={vid.img} alt={vid.category} className="w-full h-full object-cover opacity-80" />
                 <button
-                  onClick={() => showToast?.(vid.toast)}
-                  className="absolute inset-0 flex items-center justify-center"
+                  onClick={() => setActiveVideo(vid)}
+                  className="absolute inset-0 flex items-center justify-center group"
                 >
-                  <span className="w-11 h-11 rounded-full bg-white/90 text-gov-brown flex items-center justify-center shadow-lg">
+                  <span className="w-11 h-11 rounded-full bg-white/90 text-gov-brown group-hover:scale-110 transition flex items-center justify-center shadow-lg">
                     <i className="fa-solid fa-play ml-0.5" />
                   </span>
                 </button>
@@ -609,6 +631,39 @@ export default function HomePage({ showToast }) {
             </article>
           ))}
         </div>
+
+        {/* Video Popup Modal */}
+        {activeVideo && (
+          <div
+            className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+            onClick={() => setActiveVideo(null)}
+          >
+            <div
+              className="bg-white rounded-2xl overflow-hidden w-full max-w-3xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 bg-gov-brown text-white">
+                <h4 className="font-bold text-sm truncate pr-4">{activeVideo.title}</h4>
+                <button
+                  onClick={() => setActiveVideo(null)}
+                  className="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs"
+                  aria-label="Close video"
+                >
+                  <i className="fa-solid fa-xmark" />
+                </button>
+              </div>
+              <div className="aspect-video bg-black">
+                <iframe
+                  className="w-full h-full"
+                  src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?autoplay=1`}
+                  title={activeVideo.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* 12. INTERNAL AFFAIRS UNIT & QR CODE SECTION */}

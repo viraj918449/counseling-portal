@@ -1,107 +1,79 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const API_BASE = 'http://localhost:5000/api';
+const SERVER_BASE = 'http://localhost:5000';
 
 export default function AdminPage({ showToast }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => localStorage.getItem('admin_auth') === 'true'
-  );
-  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
-  const [loginError, setLoginError] = useState('');
-
   const [activeTab, setActiveTab] = useState('news');
 
-  // Lists from PostgreSQL
+  // Data states
   const [news, setNews] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [programs, setPrograms] = useState([]);
   const [leaders, setLeaders] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [gallery, setGallery] = useState([]);
+  const [videos, setVideos] = useState([]);
 
-  // Forms
-  const [newsForm, setNewsForm] = useState({
-    title_en: '',
-    title_si: '',
-    title_ta: '',
-    content_en: '',
-    category: 'Announcement',
-  });
-  const [faqForm, setFaqForm] = useState({
-    question_en: '',
-    answer_en: '',
-    display_order: 0,
-  });
-  const [programForm, setProgramForm] = useState({
-    badge: '2026 Initiative',
+  // Form states
+  const [newsForm, setNewsForm] = useState({ title_en: '', content_en: '' });
+  const [faqForm, setFaqForm] = useState({ question_en: '', answer_en: '' });
+
+  // Programs (with file upload)
+  const [progForm, setProgForm] = useState({
+    badge: '2026 National Initiative',
     title_en: '',
     subtitle_si: '',
   });
-  const [programFile, setProgramFile] = useState(null);
+  const [progFile, setProgFile] = useState(null);
 
+  // Leaders (with file upload)
   const [leaderForm, setLeaderForm] = useState({
     name: '',
     role: '',
-    display_order: 0,
   });
   const [leaderFile, setLeaderFile] = useState(null);
 
+  // Documents (PDF upload)
   const [docTitle, setDocTitle] = useState('');
   const [docFile, setDocFile] = useState(null);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setLoginError('');
-    try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(loginForm),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setLoginError(data.message || 'Invalid username or password');
-        return;
-      }
-      localStorage.setItem('admin_auth', 'true');
-      setIsAuthenticated(true);
-      showToast?.('Logged in successfully!');
-    } catch (err) {
-      setLoginError('Cannot connect to server');
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('admin_auth');
-    setIsAuthenticated(false);
-    setLoginForm({ username: '', password: '' });
-    showToast?.('Logged out');
-  };
+  // Gallery & Video form states
+  const [galleryTitle, setGalleryTitle] = useState('');
+  const [galleryFile, setGalleryFile] = useState(null);
+  const [videoForm, setVideoForm] = useState({
+    category: 'Counseling',
+    title: '',
+    youtube_url: '',
+  });
 
   const loadAll = async () => {
     try {
-      const [n, f, p, l, d] = await Promise.all([
-        fetch(`${API_BASE}/news`).then((r) => r.json()),
-        fetch(`${API_BASE}/faqs`).then((r) => r.json()),
-        fetch(`${API_BASE}/programs`).then((r) => r.json()),
-        fetch(`${API_BASE}/leaders`).then((r) => r.json()),
-        fetch(`${API_BASE}/documents`).then((r) => r.json()),
+      const [n, f, p, l, d, g, v] = await Promise.all([
+        fetch(`${API_BASE}/news`).then((r) => (r.ok ? r.json() : [])),
+        fetch(`${API_BASE}/faqs`).then((r) => (r.ok ? r.json() : [])),
+        fetch(`${API_BASE}/programs`).then((r) => (r.ok ? r.json() : [])),
+        fetch(`${API_BASE}/leaders`).then((r) => (r.ok ? r.json() : [])),
+        fetch(`${API_BASE}/documents`).then((r) => (r.ok ? r.json() : [])),
+        fetch(`${API_BASE}/gallery`).then((r) => (r.ok ? r.json() : [])),
+        fetch(`${API_BASE}/videos`).then((r) => (r.ok ? r.json() : [])),
       ]);
       if (Array.isArray(n)) setNews(n);
       if (Array.isArray(f)) setFaqs(f);
       if (Array.isArray(p)) setPrograms(p);
       if (Array.isArray(l)) setLeaders(l);
       if (Array.isArray(d)) setDocuments(d);
+      if (Array.isArray(g)) setGallery(g);
+      if (Array.isArray(v)) setVideos(v);
     } catch (err) {
-      console.error('Error loading admin data:', err);
-      showToast?.('Failed to connect to backend server');
+      console.error('Failed to load admin data:', err);
+      showToast?.('Could not connect to backend server');
     }
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      loadAll();
-    }
-  }, [isAuthenticated]);
+    loadAll();
+  }, []);
 
   const handleJsonSubmit = async (endpoint, payload, resetFn, label) => {
     try {
@@ -115,19 +87,31 @@ export default function AdminPage({ showToast }) {
       loadAll();
       showToast?.(`${label} added successfully!`);
     } catch (err) {
-      showToast?.(`Error adding ${label}`);
+      showToast?.(`Error adding ${label.toLowerCase()}`);
     }
   };
 
-  const handleProgramSubmit = async (e) => {
+  const handleDelete = async (endpoint, id, label) => {
+    if (!window.confirm(`Delete this ${label}?`)) return;
+    try {
+      const res = await fetch(`${API_BASE}/${endpoint}/${id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Delete failed');
+      loadAll();
+      showToast?.(`${label} deleted`);
+    } catch (err) {
+      showToast?.(`Error deleting ${label}`);
+    }
+  };
+
+  const handleProgramUpload = async (e) => {
     e.preventDefault();
     const formData = new FormData();
-    formData.append('badge', programForm.badge);
-    formData.append('title_en', programForm.title_en);
-    formData.append('subtitle_si', programForm.subtitle_si);
-    if (programFile) {
-      formData.append('image', programFile);
-    }
+    formData.append('badge', progForm.badge);
+    formData.append('title_en', progForm.title_en);
+    formData.append('subtitle_si', progForm.subtitle_si);
+    if (progFile) formData.append('image', progFile);
 
     try {
       const res = await fetch(`${API_BASE}/programs`, {
@@ -135,25 +119,26 @@ export default function AdminPage({ showToast }) {
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
-      setProgramForm({ badge: '2026 Initiative', title_en: '', subtitle_si: '' });
-      setProgramFile(null);
+      setProgForm({
+        badge: '2026 National Initiative',
+        title_en: '',
+        subtitle_si: '',
+      });
+      setProgFile(null);
       e.target.reset();
       loadAll();
       showToast?.('Program added successfully!');
     } catch (err) {
-      showToast?.('Error adding Program');
+      showToast?.('Error adding program');
     }
   };
 
-  const handleLeaderSubmit = async (e) => {
+  const handleLeaderUpload = async (e) => {
     e.preventDefault();
     const formData = new FormData();
     formData.append('name', leaderForm.name);
     formData.append('role', leaderForm.role);
-    formData.append('display_order', leaderForm.display_order);
-    if (leaderFile) {
-      formData.append('image', leaderFile);
-    }
+    if (leaderFile) formData.append('image', leaderFile);
 
     try {
       const res = await fetch(`${API_BASE}/leaders`, {
@@ -161,13 +146,13 @@ export default function AdminPage({ showToast }) {
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
-      setLeaderForm({ name: '', role: '', display_order: 0 });
+      setLeaderForm({ name: '', role: '' });
       setLeaderFile(null);
       e.target.reset();
       loadAll();
       showToast?.('Leader added successfully!');
     } catch (err) {
-      showToast?.('Error adding Leader');
+      showToast?.('Error adding leader');
     }
   };
 
@@ -180,7 +165,6 @@ export default function AdminPage({ showToast }) {
     const formData = new FormData();
     formData.append('title', docTitle || docFile.name);
     formData.append('file', docFile);
-
     try {
       const res = await fetch(`${API_BASE}/documents`, {
         method: 'POST',
@@ -191,114 +175,95 @@ export default function AdminPage({ showToast }) {
       setDocFile(null);
       e.target.reset();
       loadAll();
-      showToast?.('PDF uploaded successfully!');
+      showToast?.('PDF document uploaded!');
     } catch (err) {
-      showToast?.('Error uploading PDF');
+      showToast?.('Error uploading document');
     }
   };
 
-  const handleDelete = async (endpoint, id, label) => {
-    if (!window.confirm(`Delete this ${label}?`)) return;
+  const handleGalleryUpload = async (e) => {
+    e.preventDefault();
+    if (!galleryFile) {
+      showToast?.('Please select an image');
+      return;
+    }
+    const formData = new FormData();
+    formData.append('title', galleryTitle || 'Event Photo');
+    formData.append('image', galleryFile);
     try {
-      const res = await fetch(`${API_BASE}/${endpoint}/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Delete failed');
+      const res = await fetch(`${API_BASE}/gallery`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      setGalleryTitle('');
+      setGalleryFile(null);
+      e.target.reset();
       loadAll();
-      showToast?.(`${label} deleted`);
+      showToast?.('Gallery photo uploaded!');
     } catch (err) {
-      showToast?.(`Error deleting ${label}`);
+      showToast?.('Error uploading photo');
     }
   };
-
-  const inputClass =
-    'w-full border border-gov-border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gov-brown';
-  const btnClass =
-    'bg-gov-brown hover:bg-gov-brown-dark text-white text-sm font-bold px-5 py-2 rounded-lg transition';
-
-  // Login Screen
-  if (!isAuthenticated) {
-    return (
-      <section className="bg-gov-beige py-16 min-h-[75vh] flex items-center justify-center px-4">
-        <form
-          onSubmit={handleLogin}
-          className="bg-white p-8 rounded-xl border border-gov-border shadow-md w-full max-w-sm space-y-4"
-        >
-          <div className="text-center">
-            <h2 className="text-2xl font-extrabold text-gov-brown">Admin Login</h2>
-            <p className="text-xs text-slate-600 mt-1">
-              Sign in to manage Counseling Division portal content.
-            </p>
-          </div>
-
-          {loginError && (
-            <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2 text-center">
-              {loginError}
-            </p>
-          )}
-
-          <input
-            className={inputClass}
-            placeholder="Username"
-            required
-            value={loginForm.username}
-            onChange={(e) => setLoginForm({ ...loginForm, username: e.target.value })}
-          />
-          <input
-            type="password"
-            className={inputClass}
-            placeholder="Password"
-            required
-            value={loginForm.password}
-            onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-          />
-          <button type="submit" className={`w-full py-2.5 ${btnClass}`}>
-            Login
-          </button>
-        </form>
-      </section>
-    );
-  }
 
   const tabs = [
-    { key: 'news', label: 'News', count: news.length },
+    { key: 'news', label: 'Latest News', count: news.length },
     { key: 'faqs', label: 'FAQs', count: faqs.length },
     { key: 'programs', label: 'Programs', count: programs.length },
     { key: 'leaders', label: 'Leaders', count: leaders.length },
     { key: 'documents', label: 'Documents (PDF)', count: documents.length },
+    { key: 'gallery', label: 'Gallery Photos', count: gallery.length },
+    { key: 'videos', label: 'Videos (YouTube)', count: videos.length },
   ];
 
+  const inputClass =
+    'w-full px-3 py-2 text-sm border border-gov-border rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-brown/40 bg-white';
+  const btnClass =
+    'bg-gov-brown hover:bg-gov-brown-dark text-white text-xs font-bold px-4 py-2.5 rounded-lg transition';
+
   return (
-    <section className="bg-gov-beige py-10 min-h-[75vh]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="border-b border-gov-border pb-3 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-gov-beige py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="bg-white rounded-2xl p-6 border border-gov-border shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gov-olive">
+              Counseling Division • CMS
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-gov-brown">
               Admin Dashboard
-            </h2>
-            <p className="text-xs text-slate-600 mt-1">
-              Manage News, FAQs, Programs, Leaders, and PDF Documents stored in PostgreSQL.
-            </p>
+            </h1>
           </div>
-          <button
-            onClick={handleLogout}
-            className="text-xs font-bold text-red-600 border border-red-300 px-3 py-1.5 rounded-lg hover:bg-red-50 transition shrink-0"
+          <a
+            href="/"
+            className="text-xs font-bold bg-gov-yellow text-gov-brown px-4 py-2 rounded-lg hover:brightness-95 transition"
           >
-            Logout
-          </button>
+            ← Back to Website
+          </a>
         </div>
 
-        {/* Tabs */}
+        {/* Tab Bar */}
         <div className="flex flex-wrap gap-2">
           {tabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold border transition ${
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 border ${
                 activeTab === tab.key
                   ? 'bg-gov-brown text-white border-gov-brown'
                   : 'bg-white text-gov-brown border-gov-border hover:bg-gov-cream'
               }`}
             >
-              {tab.label} ({tab.count})
+              <span>{tab.label}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                  activeTab === tab.key
+                    ? 'bg-gov-yellow text-gov-brown'
+                    : 'bg-gov-beige text-gov-brown'
+                }`}
+              >
+                {tab.count}
+              </span>
             </button>
           ))}
         </div>
@@ -312,55 +277,30 @@ export default function AdminPage({ showToast }) {
                 handleJsonSubmit(
                   'news',
                   newsForm,
-                  () =>
-                    setNewsForm({
-                      title_en: '',
-                      title_si: '',
-                      title_ta: '',
-                      content_en: '',
-                      category: 'Announcement',
-                    }),
-                  'News'
+                  () => setNewsForm({ title_en: '', content_en: '' }),
+                  'News item'
                 );
               }}
               className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
             >
-              <h3 className="font-bold text-gov-brown">Add News / Announcement</h3>
+              <h3 className="font-bold text-gov-brown">Add Latest News</h3>
               <input
                 className={inputClass}
-                placeholder="Title (English) *"
+                placeholder="Headline *"
                 required
                 value={newsForm.title_en}
                 onChange={(e) => setNewsForm({ ...newsForm, title_en: e.target.value })}
               />
-              <input
-                className={inputClass}
-                placeholder="Title (Sinhala - optional)"
-                value={newsForm.title_si}
-                onChange={(e) => setNewsForm({ ...newsForm, title_si: e.target.value })}
-              />
-              <input
-                className={inputClass}
-                placeholder="Title (Tamil - optional)"
-                value={newsForm.title_ta}
-                onChange={(e) => setNewsForm({ ...newsForm, title_ta: e.target.value })}
-              />
-              <input
-                className={inputClass}
-                placeholder="Category (e.g. Announcement)"
-                value={newsForm.category}
-                onChange={(e) => setNewsForm({ ...newsForm, category: e.target.value })}
-              />
               <textarea
                 rows="3"
                 className={inputClass}
-                placeholder="Content *"
+                placeholder="Summary / Content *"
                 required
                 value={newsForm.content_en}
                 onChange={(e) => setNewsForm({ ...newsForm, content_en: e.target.value })}
               />
               <button type="submit" className={btnClass}>
-                Add News
+                Publish News
               </button>
             </form>
 
@@ -371,21 +311,18 @@ export default function AdminPage({ showToast }) {
                   className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-start gap-4"
                 >
                   <div>
-                    <span className="text-[10px] font-bold bg-gov-yellow text-gov-brown px-2 py-0.5 rounded">
-                      {item.category}
-                    </span>
-                    <h4 className="font-bold text-sm text-gov-brown mt-1">{item.title_en}</h4>
+                    <h4 className="font-bold text-sm text-gov-brown">{item.title_en}</h4>
                     <p className="text-xs text-slate-600 mt-1">{item.content_en}</p>
                   </div>
                   <button
-                    onClick={() => handleDelete('news', item.id, 'news')}
+                    onClick={() => handleDelete('news', item.id, 'news item')}
                     className="text-red-600 text-xs font-bold hover:underline shrink-0"
                   >
                     Delete
                   </button>
                 </div>
               ))}
-              {news.length === 0 && <p className="text-sm text-slate-500">No news added yet.</p>}
+              {news.length === 0 && <p className="text-sm text-slate-500">No news items yet.</p>}
             </div>
           </div>
         )}
@@ -399,7 +336,7 @@ export default function AdminPage({ showToast }) {
                 handleJsonSubmit(
                   'faqs',
                   faqForm,
-                  () => setFaqForm({ question_en: '', answer_en: '', display_order: 0 }),
+                  () => setFaqForm({ question_en: '', answer_en: '' }),
                   'FAQ'
                 );
               }}
@@ -420,15 +357,6 @@ export default function AdminPage({ showToast }) {
                 required
                 value={faqForm.answer_en}
                 onChange={(e) => setFaqForm({ ...faqForm, answer_en: e.target.value })}
-              />
-              <input
-                type="number"
-                className={inputClass}
-                placeholder="Display Order"
-                value={faqForm.display_order}
-                onChange={(e) =>
-                  setFaqForm({ ...faqForm, display_order: Number(e.target.value) })
-                }
               />
               <button type="submit" className={btnClass}>
                 Add FAQ
@@ -458,42 +386,42 @@ export default function AdminPage({ showToast }) {
           </div>
         )}
 
-        {/* PROGRAMS TAB (Image Upload) */}
+        {/* PROGRAMS TAB (FILE UPLOAD) */}
         {activeTab === 'programs' && (
           <div className="grid lg:grid-cols-12 gap-6">
             <form
-              onSubmit={handleProgramSubmit}
+              onSubmit={handleProgramUpload}
               className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
             >
-              <h3 className="font-bold text-gov-brown">Add Program</h3>
+              <h3 className="font-bold text-gov-brown">Add Featured Program</h3>
               <input
                 className={inputClass}
-                placeholder="Badge (e.g. 2026 Initiative)"
-                value={programForm.badge}
-                onChange={(e) => setProgramForm({ ...programForm, badge: e.target.value })}
+                placeholder="Badge (e.g. Public Awareness)"
+                value={progForm.badge}
+                onChange={(e) => setProgForm({ ...progForm, badge: e.target.value })}
               />
               <input
                 className={inputClass}
                 placeholder="Title (English) *"
                 required
-                value={programForm.title_en}
-                onChange={(e) => setProgramForm({ ...programForm, title_en: e.target.value })}
+                value={progForm.title_en}
+                onChange={(e) => setProgForm({ ...progForm, title_en: e.target.value })}
               />
               <input
                 className={inputClass}
-                placeholder="Subtitle (Sinhala - optional)"
-                value={programForm.subtitle_si}
-                onChange={(e) => setProgramForm({ ...programForm, subtitle_si: e.target.value })}
+                placeholder="Subtitle (Sinhala / English)"
+                value={progForm.subtitle_si}
+                onChange={(e) => setProgForm({ ...progForm, subtitle_si: e.target.value })}
               />
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Upload Program Image (optional)
+                <label className="block text-xs font-semibold text-gov-brown mb-1">
+                  Program Image (optional)
                 </label>
                 <input
                   type="file"
                   accept="image/*"
                   className="w-full text-xs text-slate-700"
-                  onChange={(e) => setProgramFile(e.target.files?.[0] || null)}
+                  onChange={(e) => setProgFile(e.target.files?.[0] || null)}
                 />
               </div>
               <button type="submit" className={btnClass}>
@@ -505,12 +433,16 @@ export default function AdminPage({ showToast }) {
               {programs.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-start gap-4"
+                  className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-center gap-4"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-center gap-3">
                     {item.image_url && (
                       <img
-                        src={`http://localhost:5000${item.image_url}`}
+                        src={
+                          item.image_url.startsWith('http')
+                            ? item.image_url
+                            : `${SERVER_BASE}${item.image_url}`
+                        }
                         alt={item.title_en}
                         className="w-16 h-12 object-cover rounded border border-gov-border shrink-0"
                       />
@@ -521,7 +453,7 @@ export default function AdminPage({ showToast }) {
                       </span>
                       <h4 className="font-bold text-sm text-gov-brown mt-1">{item.title_en}</h4>
                       {item.subtitle_si && (
-                        <p className="text-xs text-slate-600 mt-1">{item.subtitle_si}</p>
+                        <p className="text-xs text-slate-600 mt-0.5">{item.subtitle_si}</p>
                       )}
                     </div>
                   </div>
@@ -540,31 +472,31 @@ export default function AdminPage({ showToast }) {
           </div>
         )}
 
-        {/* LEADERS TAB (Image Upload) */}
+        {/* LEADERS TAB (FILE UPLOAD) */}
         {activeTab === 'leaders' && (
           <div className="grid lg:grid-cols-12 gap-6">
             <form
-              onSubmit={handleLeaderSubmit}
+              onSubmit={handleLeaderUpload}
               className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
             >
-              <h3 className="font-bold text-gov-brown">Add Leader</h3>
+              <h3 className="font-bold text-gov-brown">Add Representative</h3>
               <input
                 className={inputClass}
-                placeholder="Name *"
+                placeholder="Name / Title *"
                 required
                 value={leaderForm.name}
                 onChange={(e) => setLeaderForm({ ...leaderForm, name: e.target.value })}
               />
               <input
                 className={inputClass}
-                placeholder="Role / Designation *"
+                placeholder="Role / Division *"
                 required
                 value={leaderForm.role}
                 onChange={(e) => setLeaderForm({ ...leaderForm, role: e.target.value })}
               />
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Upload Leader Photo (optional)
+                <label className="block text-xs font-semibold text-gov-brown mb-1">
+                  Leader Photo (optional)
                 </label>
                 <input
                   type="file"
@@ -573,15 +505,6 @@ export default function AdminPage({ showToast }) {
                   onChange={(e) => setLeaderFile(e.target.files?.[0] || null)}
                 />
               </div>
-              <input
-                type="number"
-                className={inputClass}
-                placeholder="Display Order"
-                value={leaderForm.display_order}
-                onChange={(e) =>
-                  setLeaderForm({ ...leaderForm, display_order: Number(e.target.value) })
-                }
-              />
               <button type="submit" className={btnClass}>
                 Add Leader
               </button>
@@ -596,7 +519,11 @@ export default function AdminPage({ showToast }) {
                   <div className="flex items-center gap-3">
                     {item.image_url && (
                       <img
-                        src={`http://localhost:5000${item.image_url}`}
+                        src={
+                          item.image_url.startsWith('http')
+                            ? item.image_url
+                            : `${SERVER_BASE}${item.image_url}`
+                        }
                         alt={item.name}
                         className="w-12 h-12 object-cover object-top rounded-full border border-gov-border shrink-0"
                       />
@@ -638,7 +565,7 @@ export default function AdminPage({ showToast }) {
               />
               <input
                 type="file"
-                accept=".pdf"
+                accept="application/pdf"
                 required
                 className="w-full text-xs text-slate-700"
                 onChange={(e) => setDocFile(e.target.files?.[0] || null)}
@@ -649,19 +576,19 @@ export default function AdminPage({ showToast }) {
             </form>
 
             <div className="lg:col-span-7 space-y-3">
-              {documents.map((item) => (
+              {documents.map((doc) => (
                 <div
-                  key={item.id}
+                  key={doc.id}
                   className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-center gap-4"
                 >
                   <div>
-                    <h4 className="font-bold text-sm text-gov-brown">{item.title}</h4>
-                    <p className="text-xs text-slate-500 font-mono">
-                      {item.file_name} • {item.file_size}
+                    <h4 className="font-bold text-sm text-gov-brown">{doc.title}</h4>
+                    <p className="text-xs text-slate-600 font-mono">
+                      {doc.file_name} {doc.file_size ? `(${doc.file_size})` : ''}
                     </p>
                   </div>
                   <button
-                    onClick={() => handleDelete('documents', item.id, 'document')}
+                    onClick={() => handleDelete('documents', doc.id, 'document')}
                     className="text-red-600 text-xs font-bold hover:underline shrink-0"
                   >
                     Delete
@@ -669,12 +596,156 @@ export default function AdminPage({ showToast }) {
                 </div>
               ))}
               {documents.length === 0 && (
-                <p className="text-sm text-slate-500">No PDFs uploaded yet.</p>
+                <p className="text-sm text-slate-500">No documents uploaded yet.</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* GALLERY TAB */}
+        {activeTab === 'gallery' && (
+          <div className="grid lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={handleGalleryUpload}
+              className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
+            >
+              <h3 className="font-bold text-gov-brown">Upload Gallery Photo</h3>
+              <input
+                className={inputClass}
+                placeholder="Caption / Title (optional)"
+                value={galleryTitle}
+                onChange={(e) => setGalleryTitle(e.target.value)}
+              />
+              <input
+                type="file"
+                accept="image/*"
+                required
+                className="w-full text-xs text-slate-700"
+                onChange={(e) => setGalleryFile(e.target.files?.[0] || null)}
+              />
+              <button type="submit" className={btnClass}>
+                Upload Photo
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-3">
+              {gallery.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white p-3 rounded-xl border border-gov-border flex flex-col gap-2"
+                >
+                  <img
+                    src={
+                      item.image_url && item.image_url.startsWith('http')
+                        ? item.image_url
+                        : `${SERVER_BASE}${item.image_url}`
+                    }
+                    alt={item.title || 'Event Photo'}
+                    className="w-full h-36 object-cover rounded-lg"
+                  />
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="text-xs font-semibold text-gov-brown truncate">
+                      {item.title || 'Event Photo'}
+                    </span>
+                    <button
+                      onClick={() => handleDelete('gallery', item.id, 'photo')}
+                      className="text-red-600 text-xs font-bold hover:underline shrink-0"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {gallery.length === 0 && (
+                <p className="text-sm text-slate-500">No gallery photos uploaded yet.</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* VIDEOS TAB */}
+        {activeTab === 'videos' && (
+          <div className="grid lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleJsonSubmit(
+                  'videos',
+                  videoForm,
+                  () =>
+                    setVideoForm({
+                      category: 'Counseling',
+                      title: '',
+                      youtube_url: '',
+                    }),
+                  'Video'
+                );
+              }}
+              className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
+            >
+              <h3 className="font-bold text-gov-brown">Add YouTube Video</h3>
+              <input
+                className={inputClass}
+                placeholder="Category (e.g. Counseling, Family Support)"
+                value={videoForm.category}
+                onChange={(e) => setVideoForm({ ...videoForm, category: e.target.value })}
+              />
+              <input
+                className={inputClass}
+                placeholder="Video Title *"
+                required
+                value={videoForm.title}
+                onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })}
+              />
+              <input
+                className={inputClass}
+                placeholder="YouTube URL or Video ID *"
+                required
+                value={videoForm.youtube_url}
+                onChange={(e) => setVideoForm({ ...videoForm, youtube_url: e.target.value })}
+              />
+              <button type="submit" className={btnClass}>
+                Add Video
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              {videos.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-center gap-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={
+                        item.thumbnail_url ||
+                        `https://img.youtube.com/vi/${item.youtube_id}/hqdefault.jpg`
+                      }
+                      alt={item.title}
+                      className="w-20 h-14 object-cover rounded border border-gov-border shrink-0"
+                    />
+                    <div>
+                      <span className="text-[10px] font-bold bg-gov-yellow text-gov-brown px-2 py-0.5 rounded">
+                        {item.category}
+                      </span>
+                      <h4 className="font-bold text-sm text-gov-brown mt-1">{item.title}</h4>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleDelete('videos', item.id, 'video')}
+                    className="text-red-600 text-xs font-bold hover:underline shrink-0"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+              {videos.length === 0 && (
+                <p className="text-sm text-slate-500">No videos added yet.</p>
               )}
             </div>
           </div>
         )}
       </div>
-    </section>
+    </div>
   );
 }

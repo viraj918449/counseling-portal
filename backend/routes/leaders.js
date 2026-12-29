@@ -12,10 +12,8 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, `leader-${Date.now()}${ext}`);
-  },
+  filename: (req, file, cb) =>
+    cb(null, `leader-${Date.now()}${path.extname(file.originalname)}`),
 });
 
 const upload = multer({ storage });
@@ -23,22 +21,21 @@ const upload = multer({ storage });
 // GET all leaders
 router.get('/', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM leaders ORDER BY display_order ASC, id DESC');
+    const result = await pool.query('SELECT * FROM leaders ORDER BY id DESC');
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// POST add leader (with image upload)
+// POST new leader with photo upload
 router.post('/', upload.single('image'), async (req, res) => {
   try {
-    const { name, role, display_order } = req.body;
+    const { name, role } = req.body;
     const image_url = req.file ? `/uploads/images/${req.file.filename}` : null;
-
     const result = await pool.query(
-      'INSERT INTO leaders (name, role, image_url, display_order) VALUES ($1, $2, $3, $4) RETURNING *',
-      [name, role, image_url, Number(display_order) || 0]
+      'INSERT INTO leaders (name, role, image_url) VALUES ($1, $2, $3) RETURNING *',
+      [name, role, image_url]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -50,7 +47,7 @@ router.post('/', upload.single('image'), async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     await pool.query('DELETE FROM leaders WHERE id = $1', [req.params.id]);
-    res.json({ message: 'Leader deleted' });
+    res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

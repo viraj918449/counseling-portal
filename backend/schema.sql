@@ -1,42 +1,67 @@
+-- 1. Latest News
 CREATE TABLE IF NOT EXISTS news (
-  id SERIAL PRIMARY KEY,
-  title_en VARCHAR(200) NOT NULL,
-  title_si VARCHAR(200),
-  title_ta VARCHAR(200),
-  content_en TEXT NOT NULL,
-  category VARCHAR(50) DEFAULT 'Announcement',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id SERIAL PRIMARY KEY,
+    title_en VARCHAR(255) NOT NULL,
+    title_si VARCHAR(255),
+    content_en TEXT NOT NULL,
+    content_si TEXT,
+    published_date DATE DEFAULT CURRENT_DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 2. FAQs
 CREATE TABLE IF NOT EXISTS faqs (
-  id SERIAL PRIMARY KEY,
-  question_en VARCHAR(300) NOT NULL,
-  answer_en TEXT NOT NULL,
-  display_order INT DEFAULT 0
+    id SERIAL PRIMARY KEY,
+    question_en TEXT NOT NULL,
+    answer_en TEXT NOT NULL,
+    question_si TEXT,
+    answer_si TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 3. Featured Programs
 CREATE TABLE IF NOT EXISTS programs (
-  id SERIAL PRIMARY KEY,
-  badge VARCHAR(80) DEFAULT '2026 Initiative',
-  title_en VARCHAR(200) NOT NULL,
-  subtitle_si VARCHAR(200),
-  image_url VARCHAR(255),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id SERIAL PRIMARY KEY,
+    badge VARCHAR(100) NOT NULL,
+    title_en VARCHAR(255) NOT NULL,
+    subtitle_si VARCHAR(255),
+    image_url TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 4. Leading Representatives
 CREATE TABLE IF NOT EXISTS leaders (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR(150) NOT NULL,
-  role VARCHAR(150) NOT NULL,
-  image_url VARCHAR(255),
-  display_order INT DEFAULT 0
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    role VARCHAR(255) NOT NULL,
+    image_url TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 5. Policy & Resource Documents (PDFs)
 CREATE TABLE IF NOT EXISTS documents (
-  id SERIAL PRIMARY KEY,
-  title VARCHAR(200) NOT NULL,
-  file_name VARCHAR(255) NOT NULL,
-  file_path VARCHAR(255) NOT NULL,
-  file_size VARCHAR(30),
-  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_path TEXT NOT NULL,
+    file_size VARCHAR(50),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. Event Photo Gallery (Auto-Scrolling Marquee)
+CREATE TABLE IF NOT EXISTS gallery (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(255),
+    image_url TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 7. YouTube Videos & Media Grid
+CREATE TABLE IF NOT EXISTS videos (
+    id SERIAL PRIMARY KEY,
+    category VARCHAR(100) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    youtube_id VARCHAR(100) NOT NULL,
+    thumbnail_url TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

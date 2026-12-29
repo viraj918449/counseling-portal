@@ -12,10 +12,8 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, `program-${Date.now()}${ext}`);
-  },
+  filename: (req, file, cb) =>
+    cb(null, `program-${Date.now()}${path.extname(file.originalname)}`),
 });
 
 const upload = multer({ storage });
@@ -30,15 +28,14 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST add program (with image upload)
+// POST new program with image upload
 router.post('/', upload.single('image'), async (req, res) => {
   try {
     const { badge, title_en, subtitle_si } = req.body;
     const image_url = req.file ? `/uploads/images/${req.file.filename}` : null;
-
     const result = await pool.query(
       'INSERT INTO programs (badge, title_en, subtitle_si, image_url) VALUES ($1, $2, $3, $4) RETURNING *',
-      [badge || '2026 Initiative', title_en, subtitle_si || null, image_url]
+      [badge || 'Program', title_en, subtitle_si || '', image_url]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -50,7 +47,7 @@ router.post('/', upload.single('image'), async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     await pool.query('DELETE FROM programs WHERE id = $1', [req.params.id]);
-    res.json({ message: 'Program deleted' });
+    res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
