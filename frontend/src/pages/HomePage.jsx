@@ -538,21 +538,50 @@ export default function HomePage({ showToast }) {
         </div>
       </section>
 
-      {/* 10. PHOTO GALLERY / EVENTS STRIP */}
-      <section className="bg-gov-sand py-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-xl p-4 sm:p-6 shadow-md border border-gov-border/60 grid sm:grid-cols-3 gap-4">
-            {gallery.map((item, idx) => (
-              <img
-                key={idx}
-                src={item.src}
-                alt={item.alt}
-                className="w-full h-48 object-cover rounded-lg"
-                onError={(e) => {
-                  e.currentTarget.src = item.fallback;
-                }}
-              />
-            ))}
+      {/* 10. PHOTO GALLERY / EVENTS STRIP (INFINITE SCROLLING MARQUEE) */}
+      <section className="bg-gov-sand py-14 overflow-hidden">
+        <style>{`
+          @keyframes gallery-marquee {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+          }
+          .animate-gallery-marquee {
+            display: flex;
+            width: max-content;
+            animation: gallery-marquee 22s linear infinite;
+          }
+          .animate-gallery-marquee:hover {
+            animation-play-state: paused;
+          }
+        `}</style>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown leading-snug">
+              Photos Featuring The Latest Events
+              <br />
+              From The Division
+            </h2>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-md border border-gov-border/60 overflow-hidden">
+            <div className="animate-gallery-marquee gap-5">
+              {[...gallery, ...gallery].map((item, idx) => (
+                <div
+                  key={idx}
+                  className="w-72 sm:w-80 md:w-96 h-52 sm:h-60 shrink-0 rounded-xl overflow-hidden shadow-sm border border-gov-border/40"
+                >
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                    onError={(e) => {
+                      e.currentTarget.src = item.fallback;
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
