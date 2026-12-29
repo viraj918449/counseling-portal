@@ -20,19 +20,25 @@ export default function AdminPage({ showToast }) {
     content_en: '',
     category: 'Announcement',
   });
-  const [faqForm, setFaqForm] = useState({ question_en: '', answer_en: '', display_order: 0 });
+  const [faqForm, setFaqForm] = useState({
+    question_en: '',
+    answer_en: '',
+    display_order: 0,
+  });
   const [programForm, setProgramForm] = useState({
     badge: '2026 Initiative',
     title_en: '',
     subtitle_si: '',
-    image_url: '',
   });
+  const [programFile, setProgramFile] = useState(null);
+
   const [leaderForm, setLeaderForm] = useState({
     name: '',
     role: '',
-    image_url: '',
     display_order: 0,
   });
+  const [leaderFile, setLeaderFile] = useState(null);
+
   const [docTitle, setDocTitle] = useState('');
   const [docFile, setDocFile] = useState(null);
 
@@ -73,6 +79,58 @@ export default function AdminPage({ showToast }) {
       showToast?.(`${label} added successfully!`);
     } catch (err) {
       showToast?.(`Error adding ${label}`);
+    }
+  };
+
+  const handleProgramSubmit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('badge', programForm.badge);
+    formData.append('title_en', programForm.title_en);
+    formData.append('subtitle_si', programForm.subtitle_si);
+    if (programFile) {
+      formData.append('image', programFile);
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/programs`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      setProgramForm({ badge: '2026 Initiative', title_en: '', subtitle_si: '' });
+      setProgramFile(null);
+      e.target.reset();
+      loadAll();
+      showToast?.('Program added successfully!');
+    } catch (err) {
+      showToast?.('Error adding Program');
+    }
+  };
+
+  const handleLeaderSubmit = async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    formData.append('name', leaderForm.name);
+    formData.append('role', leaderForm.role);
+    formData.append('display_order', leaderForm.display_order);
+    if (leaderFile) {
+      formData.append('image', leaderFile);
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/leaders`, {
+        method: 'POST',
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      setLeaderForm({ name: '', role: '', display_order: 0 });
+      setLeaderFile(null);
+      e.target.reset();
+      loadAll();
+      showToast?.('Leader added successfully!');
+    } catch (err) {
+      showToast?.('Error adding Leader');
     }
   };
 
@@ -279,7 +337,9 @@ export default function AdminPage({ showToast }) {
                 className={inputClass}
                 placeholder="Display Order"
                 value={faqForm.display_order}
-                onChange={(e) => setFaqForm({ ...faqForm, display_order: Number(e.target.value) })}
+                onChange={(e) =>
+                  setFaqForm({ ...faqForm, display_order: Number(e.target.value) })
+                }
               />
               <button type="submit" className={btnClass}>
                 Add FAQ
@@ -309,25 +369,11 @@ export default function AdminPage({ showToast }) {
           </div>
         )}
 
-        {/* PROGRAMS TAB */}
+        {/* PROGRAMS TAB (Image Upload) */}
         {activeTab === 'programs' && (
           <div className="grid lg:grid-cols-12 gap-6">
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleJsonSubmit(
-                  'programs',
-                  programForm,
-                  () =>
-                    setProgramForm({
-                      badge: '2026 Initiative',
-                      title_en: '',
-                      subtitle_si: '',
-                      image_url: '',
-                    }),
-                  'Program'
-                );
-              }}
+              onSubmit={handleProgramSubmit}
               className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
             >
               <h3 className="font-bold text-gov-brown">Add Program</h3>
@@ -350,12 +396,17 @@ export default function AdminPage({ showToast }) {
                 value={programForm.subtitle_si}
                 onChange={(e) => setProgramForm({ ...programForm, subtitle_si: e.target.value })}
               />
-              <input
-                className={inputClass}
-                placeholder="Image URL (optional)"
-                value={programForm.image_url}
-                onChange={(e) => setProgramForm({ ...programForm, image_url: e.target.value })}
-              />
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Upload Program Image (optional)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="w-full text-xs text-slate-700"
+                  onChange={(e) => setProgramFile(e.target.files?.[0] || null)}
+                />
+              </div>
               <button type="submit" className={btnClass}>
                 Add Program
               </button>
@@ -367,14 +418,23 @@ export default function AdminPage({ showToast }) {
                   key={item.id}
                   className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-start gap-4"
                 >
-                  <div>
-                    <span className="text-[10px] font-bold bg-gov-yellow text-gov-brown px-2 py-0.5 rounded">
-                      {item.badge}
-                    </span>
-                    <h4 className="font-bold text-sm text-gov-brown mt-1">{item.title_en}</h4>
-                    {item.subtitle_si && (
-                      <p className="text-xs text-slate-600 mt-1">{item.subtitle_si}</p>
+                  <div className="flex items-start gap-3">
+                    {item.image_url && (
+                      <img
+                        src={`http://localhost:5000${item.image_url}`}
+                        alt={item.title_en}
+                        className="w-16 h-12 object-cover rounded border border-gov-border shrink-0"
+                      />
                     )}
+                    <div>
+                      <span className="text-[10px] font-bold bg-gov-yellow text-gov-brown px-2 py-0.5 rounded">
+                        {item.badge}
+                      </span>
+                      <h4 className="font-bold text-sm text-gov-brown mt-1">{item.title_en}</h4>
+                      {item.subtitle_si && (
+                        <p className="text-xs text-slate-600 mt-1">{item.subtitle_si}</p>
+                      )}
+                    </div>
                   </div>
                   <button
                     onClick={() => handleDelete('programs', item.id, 'program')}
@@ -391,20 +451,11 @@ export default function AdminPage({ showToast }) {
           </div>
         )}
 
-        {/* LEADERS TAB */}
+        {/* LEADERS TAB (Image Upload) */}
         {activeTab === 'leaders' && (
           <div className="grid lg:grid-cols-12 gap-6">
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleJsonSubmit(
-                  'leaders',
-                  leaderForm,
-                  () =>
-                    setLeaderForm({ name: '', role: '', image_url: '', display_order: 0 }),
-                  'Leader'
-                );
-              }}
+              onSubmit={handleLeaderSubmit}
               className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
             >
               <h3 className="font-bold text-gov-brown">Add Leader</h3>
@@ -422,12 +473,17 @@ export default function AdminPage({ showToast }) {
                 value={leaderForm.role}
                 onChange={(e) => setLeaderForm({ ...leaderForm, role: e.target.value })}
               />
-              <input
-                className={inputClass}
-                placeholder="Image URL (optional)"
-                value={leaderForm.image_url}
-                onChange={(e) => setLeaderForm({ ...leaderForm, image_url: e.target.value })}
-              />
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Upload Leader Photo (optional)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="w-full text-xs text-slate-700"
+                  onChange={(e) => setLeaderFile(e.target.files?.[0] || null)}
+                />
+              </div>
               <input
                 type="number"
                 className={inputClass}
@@ -446,11 +502,20 @@ export default function AdminPage({ showToast }) {
               {leaders.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-start gap-4"
+                  className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-center gap-4"
                 >
-                  <div>
-                    <h4 className="font-bold text-sm text-gov-brown">{item.name}</h4>
-                    <p className="text-xs text-slate-600">{item.role}</p>
+                  <div className="flex items-center gap-3">
+                    {item.image_url && (
+                      <img
+                        src={`http://localhost:5000${item.image_url}`}
+                        alt={item.name}
+                        className="w-12 h-12 object-cover object-top rounded-full border border-gov-border shrink-0"
+                      />
+                    )}
+                    <div>
+                      <h4 className="font-bold text-sm text-gov-brown">{item.name}</h4>
+                      <p className="text-xs text-slate-600">{item.role}</p>
+                    </div>
                   </div>
                   <button
                     onClick={() => handleDelete('leaders', item.id, 'leader')}
