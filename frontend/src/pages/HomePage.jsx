@@ -582,7 +582,7 @@ export default function HomePage({ showToast }) {
             <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown leading-snug">
               Photos Featuring The Latest Events
               <br />
-              From The Ministry And Affiliated Institutions
+              From The Division
             </h2>
           </div>
 
