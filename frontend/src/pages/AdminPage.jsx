@@ -3,6 +3,12 @@ import { useEffect, useState } from 'react';
 const API_BASE = 'http://localhost:5000/api';
 
 export default function AdminPage({ showToast }) {
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => localStorage.getItem('admin_auth') === 'true'
+  );
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  const [loginError, setLoginError] = useState('');
+
   const [activeTab, setActiveTab] = useState('news');
 
   // Lists from PostgreSQL
@@ -42,6 +48,35 @@ export default function AdminPage({ showToast }) {
   const [docTitle, setDocTitle] = useState('');
   const [docFile, setDocFile] = useState(null);
 
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(loginForm),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setLoginError(data.message || 'Invalid username or password');
+        return;
+      }
+      localStorage.setItem('admin_auth', 'true');
+      setIsAuthenticated(true);
+      showToast?.('Logged in successfully!');
+    } catch (err) {
+      setLoginError('Cannot connect to server');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('admin_auth');
+    setIsAuthenticated(false);
+    setLoginForm({ username: '', password: '' });
+    showToast?.('Logged out');
+  };
+
   const loadAll = async () => {
     try {
       const [n, f, p, l, d] = await Promise.all([
@@ -63,8 +98,10 @@ export default function AdminPage({ showToast }) {
   };
 
   useEffect(() => {
-    loadAll();
-  }, []);
+    if (isAuthenticated) {
+      loadAll();
+    }
+  }, [isAuthenticated]);
 
   const handleJsonSubmit = async (endpoint, payload, resetFn, label) => {
     try {
@@ -172,6 +209,55 @@ export default function AdminPage({ showToast }) {
     }
   };
 
+  const inputClass =
+    'w-full border border-gov-border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gov-brown';
+  const btnClass =
+    'bg-gov-brown hover:bg-gov-brown-dark text-white text-sm font-bold px-5 py-2 rounded-lg transition';
+
+  // Login Screen
+  if (!isAuthenticated) {
+    return (
+      <section className="bg-gov-beige py-16 min-h-[75vh] flex items-center justify-center px-4">
+        <form
+          onSubmit={handleLogin}
+          className="bg-white p-8 rounded-xl border border-gov-border shadow-md w-full max-w-sm space-y-4"
+        >
+          <div className="text-center">
+            <h2 className="text-2xl font-extrabold text-gov-brown">Admin Login</h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Sign in to manage Counseling Division portal content.
+            </p>
+          </div>
+
+          {loginError && (
+            <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2 text-center">
+              {loginError}
+            </p>
+          )}
+
+          <input
+            className={inputClass}
+            placeholder="Username"
+            required
+            value={loginForm.username}
+            onChange={(e) => setLoginForm({ ...loginForm, username: e.target.value })}
+          />
+          <input
+            type="password"
+            className={inputClass}
+            placeholder="Password"
+            required
+            value={loginForm.password}
+            onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+          />
+          <button type="submit" className={`w-full py-2.5 ${btnClass}`}>
+            Login
+          </button>
+        </form>
+      </section>
+    );
+  }
+
   const tabs = [
     { key: 'news', label: 'News', count: news.length },
     { key: 'faqs', label: 'FAQs', count: faqs.length },
@@ -180,21 +266,24 @@ export default function AdminPage({ showToast }) {
     { key: 'documents', label: 'Documents (PDF)', count: documents.length },
   ];
 
-  const inputClass =
-    'w-full border border-gov-border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gov-brown';
-  const btnClass =
-    'bg-gov-brown hover:bg-gov-brown-dark text-white text-sm font-bold px-5 py-2 rounded-lg transition';
-
   return (
     <section className="bg-gov-beige py-10 min-h-[75vh]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="border-b border-gov-border pb-3">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown">
-            Admin Dashboard
-          </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            Manage News, FAQs, Programs, Leaders, and PDF Documents stored in PostgreSQL.
-          </p>
+        <div className="border-b border-gov-border pb-3 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gov-brown">
+              Admin Dashboard
+            </h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Manage News, FAQs, Programs, Leaders, and PDF Documents stored in PostgreSQL.
+            </p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="text-xs font-bold text-red-600 border border-red-300 px-3 py-1.5 rounded-lg hover:bg-red-50 transition shrink-0"
+          >
+            Logout
+          </button>
         </div>
 
         {/* Tabs */}

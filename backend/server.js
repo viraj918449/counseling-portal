@@ -3,29 +3,30 @@ const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
 
-const newsRoutes = require('./routes/news');
-const faqsRoutes = require('./routes/faqs');
-const programsRoutes = require('./routes/programs');
-const leadersRoutes = require('./routes/leaders');
-const documentsRoutes = require('./routes/documents');
-
 const app = express();
+const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: 'http://localhost:5173' }));
+// Middleware
+app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Serve uploaded PDFs and images statically
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// API Routes
+app.use('/api/news', require('./routes/news'));
+app.use('/api/faqs', require('./routes/faqs'));
+app.use('/api/programs', require('./routes/programs'));
+app.use('/api/leaders', require('./routes/leaders'));
+app.use('/api/documents', require('./routes/documents'));
+app.use('/api/auth', require('./routes/auth'));
+
+// Health Check
 app.get('/', (req, res) => {
-  res.json({ status: 'Counseling Division API is running' });
+  res.json({ status: 'OK', message: 'Counseling Division API is running' });
 });
 
-app.use('/api/news', newsRoutes);
-app.use('/api/faqs', faqsRoutes);
-app.use('/api/programs', programsRoutes);
-app.use('/api/leaders', leadersRoutes);
-app.use('/api/documents', documentsRoutes);
-
-const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
