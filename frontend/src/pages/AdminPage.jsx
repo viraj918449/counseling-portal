@@ -4,6 +4,14 @@ const API_BASE = 'http://localhost:5000/api';
 const SERVER_BASE = 'http://localhost:5000';
 
 export default function AdminPage({ showToast }) {
+  // Security / Auth states
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    () => sessionStorage.getItem('admin_auth') === 'true'
+  );
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+  const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
   const [activeTab, setActiveTab] = useState('news');
 
   // Data states
@@ -47,6 +55,50 @@ export default function AdminPage({ showToast }) {
     youtube_url: '',
   });
 
+  const getAuthHeaders = () => {
+    const token = sessionStorage.getItem('admin_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setIsLoggingIn(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(loginForm),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        sessionStorage.setItem('admin_auth', 'true');
+        if (data.token) {
+          sessionStorage.setItem('admin_token', data.token);
+        }
+        setIsAuthenticated(true);
+        setLoginForm({ username: '', password: '' });
+        showToast?.('Logged in successfully!');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setLoginError(errData.error || 'Invalid username or password');
+      }
+    } catch (err) {
+      setLoginError('Could not connect to backend server. Make sure it is running.');
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('admin_auth');
+    sessionStorage.removeItem('admin_token');
+    setIsAuthenticated(false);
+    showToast?.('Logged out successfully');
+  };
+
   const loadAll = async () => {
     try {
       const [n, f, p, l, d, g, v] = await Promise.all([
@@ -72,14 +124,19 @@ export default function AdminPage({ showToast }) {
   };
 
   useEffect(() => {
-    loadAll();
-  }, []);
+    if (isAuthenticated) {
+      loadAll();
+    }
+  }, [isAuthenticated]);
 
   const handleJsonSubmit = async (endpoint, payload, resetFn, label) => {
     try {
       const res = await fetch(`${API_BASE}/${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+        },
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error('Request failed');
@@ -96,6 +153,7 @@ export default function AdminPage({ showToast }) {
     try {
       const res = await fetch(`${API_BASE}/${endpoint}/${id}`, {
         method: 'DELETE',
+        headers: { ...getAuthHeaders() },
       });
       if (!res.ok) throw new Error('Delete failed');
       loadAll();
@@ -116,6 +174,7 @@ export default function AdminPage({ showToast }) {
     try {
       const res = await fetch(`${API_BASE}/programs`, {
         method: 'POST',
+        headers: { ...getAuthHeaders() },
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
@@ -143,6 +202,7 @@ export default function AdminPage({ showToast }) {
     try {
       const res = await fetch(`${API_BASE}/leaders`, {
         method: 'POST',
+        headers: { ...getAuthHeaders() },
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
@@ -168,6 +228,7 @@ export default function AdminPage({ showToast }) {
     try {
       const res = await fetch(`${API_BASE}/documents`, {
         method: 'POST',
+        headers: { ...getAuthHeaders() },
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
@@ -193,6 +254,7 @@ export default function AdminPage({ showToast }) {
     try {
       const res = await fetch(`${API_BASE}/gallery`, {
         method: 'POST',
+        headers: { ...getAuthHeaders() },
         body: formData,
       });
       if (!res.ok) throw new Error('Upload failed');
@@ -206,6 +268,89 @@ export default function AdminPage({ showToast }) {
     }
   };
 
+  const inputClass =
+    'w-full px-3 py-2 text-sm border border-gov-border rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-brown/40 bg-white';
+  const btnClass =
+    'bg-gov-brown hover:bg-gov-brown-dark text-white text-xs font-bold px-4 py-2.5 rounded-lg transition';
+
+  // LOGIN SCREEN (when not authenticated)
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gov-beige flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-8 border border-gov-border shadow-lg w-full max-w-md space-y-5">
+          <div className="text-center">
+            <div className="w-12 h-12 mx-auto rounded-full bg-gov-yellow border-2 border-gov-brown flex items-center justify-center text-gov-brown text-xl mb-3">
+              <i className="fa-solid fa-lock" />
+            </div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gov-olive">
+              Counseling Division • CMS
+            </span>
+            <h1 className="text-2xl font-extrabold text-gov-brown mt-1">
+              Admin Login
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Enter your administrator credentials to continue
+            </p>
+          </div>
+
+          {loginError && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-3 py-2 rounded-lg">
+              {loginError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-gov-brown mb-1">
+                Username
+              </label>
+              <input
+                type="text"
+                required
+                className={inputClass}
+                placeholder="admin"
+                value={loginForm.username}
+                onChange={(e) =>
+                  setLoginForm({ ...loginForm, username: e.target.value })
+                }
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-gov-brown mb-1">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                className={inputClass}
+                placeholder="••••••••"
+                value={loginForm.password}
+                onChange={(e) =>
+                  setLoginForm({ ...loginForm, password: e.target.value })
+                }
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoggingIn}
+              className={`${btnClass} w-full disabled:opacity-60`}
+            >
+              {isLoggingIn ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+
+          <div className="text-center pt-2">
+            <a href="/" className="text-xs text-gov-brown font-semibold hover:underline">
+              ← Back to Website
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const tabs = [
     { key: 'news', label: 'Latest News', count: news.length },
     { key: 'faqs', label: 'FAQs', count: faqs.length },
@@ -215,11 +360,6 @@ export default function AdminPage({ showToast }) {
     { key: 'gallery', label: 'Gallery Photos', count: gallery.length },
     { key: 'videos', label: 'Videos (YouTube)', count: videos.length },
   ];
-
-  const inputClass =
-    'w-full px-3 py-2 text-sm border border-gov-border rounded-lg focus:outline-none focus:ring-2 focus:ring-gov-brown/40 bg-white';
-  const btnClass =
-    'bg-gov-brown hover:bg-gov-brown-dark text-white text-xs font-bold px-4 py-2.5 rounded-lg transition';
 
   return (
     <div className="min-h-screen bg-gov-beige py-10 px-4 sm:px-6 lg:px-8">
@@ -234,12 +374,20 @@ export default function AdminPage({ showToast }) {
               Admin Dashboard
             </h1>
           </div>
-          <a
-            href="/"
-            className="text-xs font-bold bg-gov-yellow text-gov-brown px-4 py-2 rounded-lg hover:brightness-95 transition"
-          >
-            ← Back to Website
-          </a>
+          <div className="flex items-center gap-3">
+            <a
+              href="/"
+              className="text-xs font-bold bg-gov-yellow text-gov-brown px-4 py-2 rounded-lg hover:brightness-95 transition"
+            >
+              ← Back to Website
+            </a>
+            <button
+              onClick={handleLogout}
+              className="text-xs font-bold bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition"
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
         {/* Tab Bar */}
