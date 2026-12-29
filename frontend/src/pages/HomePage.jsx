@@ -3,6 +3,30 @@ import { useLanguage } from '../context/LanguageContext';
 
 const API_BASE = 'http://localhost:5000';
 
+const HERO_SLIDES = [
+  {
+    badge: 'counseling.stateminsamurdhi.gov.lk',
+    title: 'Compassionate & Confidential Counseling Services',
+    subtitle:
+      'Building mentally resilient individuals, harmonious families, and empowered communities across all 25 districts of Sri Lanka.',
+    img: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=1600&q=80',
+  },
+  {
+    badge: 'Island-wide Network • 25 Districts',
+    title: 'Together We Build Mental Resilience & Hope',
+    subtitle:
+      'Free psychological first aid, crisis intervention, and family support delivered by certified district counseling officers.',
+    img: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1600&q=80',
+  },
+  {
+    badge: 'National Youth & Family Initiative',
+    title: 'Empowering Youth & Families for a Brighter Future',
+    subtitle:
+      'Guidance, awareness campaigns, and confidential rehabilitation referrals under the National Code of Ethics.',
+    img: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=1600&q=80',
+  },
+];
+
 const DEFAULT_LEADERS = [
   {
     name: 'Secretary to the Ministry',
@@ -69,6 +93,7 @@ const DEFAULT_PROGRAMS = [
 export default function HomePage({ showToast }) {
   const { t } = useLanguage();
   const [openFaq, setOpenFaq] = useState(null);
+  const [currentSlide, setCurrentSlide] = useState(0);
 
   // Live states from PostgreSQL backend
   const [newsList, setNewsList] = useState([]);
@@ -76,6 +101,20 @@ export default function HomePage({ showToast }) {
   const [programs, setPrograms] = useState(DEFAULT_PROGRAMS);
   const [leaders, setLeaders] = useState(DEFAULT_LEADERS);
   const [faqs, setFaqs] = useState(DEFAULT_FAQS);
+
+  // Auto-change hero background image every 5 seconds
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const prevSlide = () =>
+    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+
+  const nextSlide = () =>
+    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -216,24 +255,58 @@ export default function HomePage({ showToast }) {
     },
   ];
 
+  const activeHero = HERO_SLIDES[currentSlide];
+
   return (
     <main id="home">
-      {/* 5. HERO BANNER: OUR VALUES */}
-      <section className="relative bg-gradient-to-r from-gov-yellow via-[#FDF8D7] to-white overflow-hidden border-b border-gov-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 grid lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <span className="inline-block bg-gov-brown text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded">
-              counseling.stateminsamurdhi.gov.lk
+      {/* 5. HERO BANNER SLIDER (AUTO-CHANGING BACKGROUND + CONTROLS) */}
+      <section className="relative overflow-hidden border-b border-gov-border min-h-[540px] flex items-center">
+        {/* Background Slides with smooth fade transition */}
+        {HERO_SLIDES.map((slide, idx) => (
+          <div
+            key={idx}
+            className={`absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out ${
+              idx === currentSlide ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ backgroundImage: `url('${slide.img}')` }}
+          />
+        ))}
+
+        {/* Dark gradient overlay for crisp text readability */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#1f1608]/90 via-[#1f1608]/65 to-[#1f1608]/40" />
+
+        {/* Content */}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid lg:grid-cols-12 gap-8 items-center w-full">
+          <div className="lg:col-span-5 space-y-5 text-white">
+            <span className="inline-block bg-gov-yellow text-gov-brown text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded">
+              {activeHero.badge}
             </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gov-brown leading-tight">
-              {t.heroHeadline}
+            <h2 className="text-3xl sm:text-5xl font-extrabold leading-tight">
+              {currentSlide === 0 ? t.heroHeadline : activeHero.title}
             </h2>
-            <p className="text-sm text-gov-text/85 leading-relaxed">
-              Building mentally resilient individuals, harmonious families, and empowered communities across all 25 districts of Sri Lanka.
+            <p className="text-sm sm:text-base text-white/90 leading-relaxed">
+              {activeHero.subtitle}
             </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a
+                href="#programs"
+                className="inline-flex items-center gap-2 bg-white text-gov-brown hover:bg-gov-yellow text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full transition shadow"
+              >
+                <span>View Programs</span>
+                <span className="w-6 h-6 rounded-full bg-gov-brown text-white flex items-center justify-center text-[10px]">
+                  <i className="fa-solid fa-arrow-right" />
+                </span>
+              </a>
+              <a
+                href="#policy-pdf"
+                className="inline-flex items-center gap-2 border border-white/70 text-white hover:bg-white/15 text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full transition"
+              >
+                Discover More
+              </a>
+            </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white/95 rounded-3xl p-6 sm:p-8 shadow-md border border-gov-border/60">
+          <div className="lg:col-span-7 bg-white/95 backdrop-blur-sm rounded-3xl p-6 sm:p-8 shadow-xl border border-gov-border/60">
             <div className="text-center mb-6">
               <p className="text-sm font-bold text-val-blue">අපේ පරමාදර්ශ</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-val-blue tracking-wide">OUR VALUES</h3>
@@ -254,6 +327,40 @@ export default function HomePage({ showToast }) {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Right Side Up / Down Arrow Controls */}
+        <div className="hidden md:flex flex-col gap-2.5 absolute right-5 top-1/2 -translate-y-1/2 z-20">
+          <button
+            onClick={prevSlide}
+            aria-label="Previous slide"
+            className="w-10 h-10 rounded-full border border-white/60 bg-black/25 hover:bg-white hover:text-gov-brown text-white flex items-center justify-center transition backdrop-blur-sm"
+          >
+            <i className="fa-solid fa-arrow-up text-xs" />
+          </button>
+          <button
+            onClick={nextSlide}
+            aria-label="Next slide"
+            className="w-10 h-10 rounded-full border border-white/60 bg-black/25 hover:bg-white hover:text-gov-brown text-white flex items-center justify-center transition backdrop-blur-sm"
+          >
+            <i className="fa-solid fa-arrow-down text-xs" />
+          </button>
+        </div>
+
+        {/* Bottom Center Dot Indicators */}
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+          {HERO_SLIDES.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => setCurrentSlide(idx)}
+              aria-label={`Go to slide ${idx + 1}`}
+              className={`h-2.5 rounded-full transition-all duration-300 ${
+                idx === currentSlide
+                  ? 'w-7 bg-gov-yellow'
+                  : 'w-2.5 bg-white/60 hover:bg-white'
+              }`}
+            />
+          ))}
         </div>
       </section>
 
