@@ -23,11 +23,15 @@ export default function AdminPage({ showToast }) {
   const [gallery, setGallery] = useState([]);
   const [videos, setVideos] = useState([]);
 
-  // Form states
+  // News form states (with up to 5 images + 1 Word doc)
   const [newsForm, setNewsForm] = useState({ title_en: '', content_en: '' });
+  const [newsImages, setNewsImages] = useState([]);
+  const [newsWordDoc, setNewsWordDoc] = useState(null);
+
+  // FAQs form state
   const [faqForm, setFaqForm] = useState({ question_en: '', answer_en: '' });
 
-  // Programs (with file upload)
+  // Programs form states (with file upload)
   const [progForm, setProgForm] = useState({
     badge: '2026 National Initiative',
     title_en: '',
@@ -35,14 +39,14 @@ export default function AdminPage({ showToast }) {
   });
   const [progFile, setProgFile] = useState(null);
 
-  // Leaders (with file upload)
+  // Leaders form states (with file upload)
   const [leaderForm, setLeaderForm] = useState({
     name: '',
     role: '',
   });
   const [leaderFile, setLeaderFile] = useState(null);
 
-  // Documents (PDF upload)
+  // Documents form states (PDF upload)
   const [docTitle, setDocTitle] = useState('');
   const [docFile, setDocFile] = useState(null);
 
@@ -160,6 +164,43 @@ export default function AdminPage({ showToast }) {
       showToast?.(`${label} deleted`);
     } catch (err) {
       showToast?.(`Error deleting ${label}`);
+    }
+  };
+
+  const handleNewsUpload = async (e) => {
+    e.preventDefault();
+    if (newsImages.length > 5) {
+      showToast?.('You can upload a maximum of 5 images');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('title_en', newsForm.title_en);
+    formData.append('content_en', newsForm.content_en);
+
+    newsImages.forEach((file) => {
+      formData.append('images', file);
+    });
+
+    if (newsWordDoc) {
+      formData.append('word_doc', newsWordDoc);
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/news`, {
+        method: 'POST',
+        headers: { ...getAuthHeaders() },
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      setNewsForm({ title_en: '', content_en: '' });
+      setNewsImages([]);
+      setNewsWordDoc(null);
+      e.target.reset();
+      loadAll();
+      showToast?.('News published successfully!');
+    } catch (err) {
+      showToast?.('Error publishing news');
     }
   };
 
@@ -416,19 +457,11 @@ export default function AdminPage({ showToast }) {
           ))}
         </div>
 
-        {/* NEWS TAB */}
+        {/* NEWS TAB (UP TO 5 IMAGES + WORD DOC) */}
         {activeTab === 'news' && (
           <div className="grid lg:grid-cols-12 gap-6">
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleJsonSubmit(
-                  'news',
-                  newsForm,
-                  () => setNewsForm({ title_en: '', content_en: '' }),
-                  'News item'
-                );
-              }}
+              onSubmit={handleNewsUpload}
               className="lg:col-span-5 bg-white p-5 rounded-xl border border-gov-border shadow-sm space-y-3"
             >
               <h3 className="font-bold text-gov-brown">Add Latest News</h3>
@@ -447,29 +480,100 @@ export default function AdminPage({ showToast }) {
                 value={newsForm.content_en}
                 onChange={(e) => setNewsForm({ ...newsForm, content_en: e.target.value })}
               />
+              <div>
+                <label className="block text-xs font-semibold text-gov-brown mb-1">
+                  News Images (Max 5)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="w-full text-xs text-slate-700"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (files.length > 5) {
+                      showToast?.('Maximum 5 images allowed');
+                      e.target.value = '';
+                      setNewsImages([]);
+                      return;
+                    }
+                    setNewsImages(files);
+                  }}
+                />
+                {newsImages.length > 0 && (
+                  <p className="text-[11px] text-gov-olive mt-1">
+                    {newsImages.length} image(s) selected
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gov-brown mb-1">
+                  Word Document (.doc / .docx) — Optional
+                </label>
+                <input
+                  type="file"
+                  accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  className="w-full text-xs text-slate-700"
+                  onChange={(e) => setNewsWordDoc(e.target.files?.[0] || null)}
+                />
+              </div>
               <button type="submit" className={btnClass}>
                 Publish News
               </button>
             </form>
 
             <div className="lg:col-span-7 space-y-3">
-              {news.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white p-4 rounded-xl border border-gov-border flex justify-between items-start gap-4"
-                >
-                  <div>
-                    <h4 className="font-bold text-sm text-gov-brown">{item.title_en}</h4>
-                    <p className="text-xs text-slate-600 mt-1">{item.content_en}</p>
-                  </div>
-                  <button
-                    onClick={() => handleDelete('news', item.id, 'news item')}
-                    className="text-red-600 text-xs font-bold hover:underline shrink-0"
+              {news.map((item) => {
+                const imgs = Array.isArray(item.images) ? item.images : [];
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white p-4 rounded-xl border border-gov-border space-y-2"
                   >
-                    Delete
-                  </button>
-                </div>
-              ))}
+                    <div className="flex justify-between items-start gap-4">
+                      <div>
+                        <h4 className="font-bold text-sm text-gov-brown">{item.title_en}</h4>
+                        <p className="text-xs text-slate-600 mt-1">{item.content_en}</p>
+                      </div>
+                      <button
+                        onClick={() => handleDelete('news', item.id, 'news item')}
+                        className="text-red-600 text-xs font-bold hover:underline shrink-0"
+                      >
+                        Delete
+                      </button>
+                    </div>
+
+                    {imgs.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {imgs.map((url, idx) => (
+                          <img
+                            key={idx}
+                            src={url.startsWith('http') ? url : `${SERVER_BASE}${url}`}
+                            alt={`News ${idx + 1}`}
+                            className="w-16 h-12 object-cover rounded border border-gov-border"
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {item.word_doc_url && (
+                      <a
+                        href={
+                          item.word_doc_url.startsWith('http')
+                            ? item.word_doc_url
+                            : `${SERVER_BASE}${item.word_doc_url}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline pt-1"
+                      >
+                        <i className="fa-solid fa-file-word" />
+                        <span>{item.word_doc_name || 'Download Word Document'}</span>
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
               {news.length === 0 && <p className="text-sm text-slate-500">No news items yet.</p>}
             </div>
           </div>

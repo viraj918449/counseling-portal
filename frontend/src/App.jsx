@@ -37,7 +37,7 @@ export default function App() {
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/programs" element={<ProgramsPage showToast={showToast} />} />
               <Route path="/download" element={<DownloadPage showToast={showToast} />} />
-              <Route path="/news" element={<NewsPage />} />
+              <Route path="/news" element={<NewsPage showToast={showToast} />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/admin" element={<AdminPage showToast={showToast} />} />
             </Routes>
