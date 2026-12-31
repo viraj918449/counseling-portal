@@ -687,26 +687,11 @@ export default function HomePage({ showToast }) {
 
               <div className="bg-white rounded-xl border border-gov-brown overflow-hidden shadow-sm flex flex-col">
                 <div className="flex-1 flex items-center justify-center p-6">
-                  <svg viewBox="0 0 120 120" className="w-32 h-32" xmlns="http://www.w3.org/2000/svg" aria-label="QR Code">
-                    <rect width="120" height="120" fill="#ffffff" />
-                    <rect x="10" y="10" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
-                    <rect x="19" y="19" width="14" height="14" fill="#3A2B12" />
-                    <rect x="78" y="10" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
-                    <rect x="87" y="19" width="14" height="14" fill="#3A2B12" />
-                    <rect x="10" y="78" width="32" height="32" fill="none" stroke="#3A2B12" strokeWidth="6" />
-                    <rect x="19" y="87" width="14" height="14" fill="#3A2B12" />
-                    <rect x="52" y="14" width="8" height="8" fill="#3A2B12" />
-                    <rect x="52" y="28" width="8" height="16" fill="#3A2B12" />
-                    <rect x="64" y="22" width="6" height="6" fill="#3A2B12" />
-                    <rect x="14" y="52" width="16" height="8" fill="#3A2B12" />
-                    <rect x="38" y="52" width="22" height="16" fill="#6E4B0B" />
-                    <rect x="68" y="52" width="12" height="8" fill="#3A2B12" />
-                    <rect x="88" y="52" width="22" height="8" fill="#3A2B12" />
-                    <rect x="52" y="76" width="10" height="18" fill="#3A2B12" />
-                    <rect x="70" y="76" width="18" height="10" fill="#3A2B12" />
-                    <rect x="94" y="76" width="16" height="16" fill="#3A2B12" />
-                    <rect x="70" y="96" width="20" height="14" fill="#3A2B12" />
-                  </svg>
+                  <img
+                    src="/iau-qr.jpeg"
+                    alt="Internal Affairs Unit QR Code"
+                    className="w-32 h-32 object-contain"
+                  />
                 </div>
                 <div className="bg-gov-yellow text-gov-brown text-center text-xs font-extrabold py-2.5 border-t border-gov-brown">
                   PLEASE SCAN THE QR CODE
