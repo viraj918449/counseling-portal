@@ -12,11 +12,14 @@ CREATE TABLE IF NOT EXISTS news (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Safely add new columns if 'news' table already exists
+-- Safely add any missing columns if the 'news' table already exists
 ALTER TABLE news
+ADD COLUMN IF NOT EXISTS title_si VARCHAR(255),
+ADD COLUMN IF NOT EXISTS content_si TEXT,
 ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb,
 ADD COLUMN IF NOT EXISTS word_doc_url TEXT,
-ADD COLUMN IF NOT EXISTS word_doc_name VARCHAR(255);
+ADD COLUMN IF NOT EXISTS word_doc_name VARCHAR(255),
+ADD COLUMN IF NOT EXISTS published_date DATE DEFAULT CURRENT_DATE;
 
 -- 2. FAQs
 CREATE TABLE IF NOT EXISTS faqs (

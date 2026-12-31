@@ -27,6 +27,7 @@ export default function AdminPage({ showToast }) {
   const [newsForm, setNewsForm] = useState({ title_en: '', content_en: '' });
   const [newsImages, setNewsImages] = useState([]);
   const [newsWordDoc, setNewsWordDoc] = useState(null);
+  const [isPublishingNews, setIsPublishingNews] = useState(false);
 
   // FAQs form state
   const [faqForm, setFaqForm] = useState({ question_en: '', answer_en: '' });
@@ -143,12 +144,15 @@ export default function AdminPage({ showToast }) {
         },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error('Request failed');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Request failed');
+      }
       resetFn();
       loadAll();
       showToast?.(`${label} added successfully!`);
     } catch (err) {
-      showToast?.(`Error adding ${label.toLowerCase()}`);
+      showToast?.(`Error adding ${label.toLowerCase()}: ${err.message}`);
     }
   };
 
@@ -159,11 +163,14 @@ export default function AdminPage({ showToast }) {
         method: 'DELETE',
         headers: { ...getAuthHeaders() },
       });
-      if (!res.ok) throw new Error('Delete failed');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Delete failed');
+      }
       loadAll();
       showToast?.(`${label} deleted`);
     } catch (err) {
-      showToast?.(`Error deleting ${label}`);
+      showToast?.(`Error deleting ${label}: ${err.message}`);
     }
   };
 
@@ -175,8 +182,8 @@ export default function AdminPage({ showToast }) {
     }
 
     const formData = new FormData();
-    formData.append('title_en', newsForm.title_en);
-    formData.append('content_en', newsForm.content_en);
+    formData.append('title_en', newsForm.title_en.trim());
+    formData.append('content_en', newsForm.content_en.trim());
 
     newsImages.forEach((file) => {
       formData.append('images', file);
@@ -186,21 +193,30 @@ export default function AdminPage({ showToast }) {
       formData.append('word_doc', newsWordDoc);
     }
 
+    setIsPublishingNews(true);
     try {
       const res = await fetch(`${API_BASE}/news`, {
         method: 'POST',
         headers: { ...getAuthHeaders() },
         body: formData,
       });
-      if (!res.ok) throw new Error('Upload failed');
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Server error (${res.status})`);
+      }
+
       setNewsForm({ title_en: '', content_en: '' });
       setNewsImages([]);
       setNewsWordDoc(null);
       e.target.reset();
-      loadAll();
+      await loadAll();
       showToast?.('News published successfully!');
     } catch (err) {
-      showToast?.('Error publishing news');
+      console.error('News upload error:', err);
+      showToast?.(`Error publishing news: ${err.message}`);
+    } finally {
+      setIsPublishingNews(false);
     }
   };
 
@@ -218,7 +234,10 @@ export default function AdminPage({ showToast }) {
         headers: { ...getAuthHeaders() },
         body: formData,
       });
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Upload failed');
+      }
       setProgForm({
         badge: '2026 National Initiative',
         title_en: '',
@@ -229,7 +248,7 @@ export default function AdminPage({ showToast }) {
       loadAll();
       showToast?.('Program added successfully!');
     } catch (err) {
-      showToast?.('Error adding program');
+      showToast?.(`Error adding program: ${err.message}`);
     }
   };
 
@@ -246,14 +265,17 @@ export default function AdminPage({ showToast }) {
         headers: { ...getAuthHeaders() },
         body: formData,
       });
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Upload failed');
+      }
       setLeaderForm({ name: '', role: '' });
       setLeaderFile(null);
       e.target.reset();
       loadAll();
       showToast?.('Leader added successfully!');
     } catch (err) {
-      showToast?.('Error adding leader');
+      showToast?.(`Error adding leader: ${err.message}`);
     }
   };
 
@@ -272,14 +294,17 @@ export default function AdminPage({ showToast }) {
         headers: { ...getAuthHeaders() },
         body: formData,
       });
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Upload failed');
+      }
       setDocTitle('');
       setDocFile(null);
       e.target.reset();
       loadAll();
       showToast?.('PDF document uploaded!');
     } catch (err) {
-      showToast?.('Error uploading document');
+      showToast?.(`Error uploading document: ${err.message}`);
     }
   };
 
@@ -298,14 +323,17 @@ export default function AdminPage({ showToast }) {
         headers: { ...getAuthHeaders() },
         body: formData,
       });
-      if (!res.ok) throw new Error('Upload failed');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Upload failed');
+      }
       setGalleryTitle('');
       setGalleryFile(null);
       e.target.reset();
       loadAll();
       showToast?.('Gallery photo uploaded!');
     } catch (err) {
-      showToast?.('Error uploading photo');
+      showToast?.(`Error uploading photo: ${err.message}`);
     }
   };
 
@@ -517,8 +545,12 @@ export default function AdminPage({ showToast }) {
                   onChange={(e) => setNewsWordDoc(e.target.files?.[0] || null)}
                 />
               </div>
-              <button type="submit" className={btnClass}>
-                Publish News
+              <button
+                type="submit"
+                disabled={isPublishingNews}
+                className={`${btnClass} disabled:opacity-60`}
+              >
+                {isPublishingNews ? 'Publishing...' : 'Publish News'}
               </button>
             </form>
 
